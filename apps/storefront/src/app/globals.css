@@ -1,26 +1,35 @@
 @import 'tailwindcss';
 
 /*
- * Design tokens. The palette is fixed by the brand rules:
- *  - deep navy for text and for text ON orange (never white on orange)
- *  - orange #FF7A1A for primary calls to action
- *  - warm cream/sand for surfaces, so the pages do not look like a dashboard
- * Phase 3 adds the full type scale and self-hosted fonts through @theme.
+ * Design tokens — "Bold Value".
+ *
+ * Two rules are not negotiable:
+ *   1. deep navy for all text, and for text ON orange (never white on orange:
+ *      it measures 2.6:1 and fails WCAG AA)
+ *   2. small orange text uses `orange-ink`, not `orange`: #ff7a1a on cream is
+ *      only ~2.4:1. Orange itself is a background colour, not a text colour.
+ *
+ * Every value here is asserted against the palette in
+ * packages/shared/src/color.ts by apps/storefront/test/design.test.ts.
  */
 @theme {
   --color-navy: #10263f;
   --color-navy-soft: #1b3a5c;
   --color-orange: #ff7a1a;
   --color-orange-deep: #e8650a;
+  --color-orange-ink: #9c3d00;
   --color-cream: #faf6f0;
   --color-sand: #eadfcf;
+  --color-white: #ffffff;
+  --color-ink: #10263f;
   --color-ink-muted: #4a5a6b;
 
-  --font-sans:
-    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans',
-    'Noto Sans Tamil', sans-serif;
+  /* next/font injects the self-hosted families; Tamil falls back cleanly. */
+  --font-sans: var(--font-body), var(--font-tamil), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-heading), var(--font-body), var(--font-tamil), ui-sans-serif, sans-serif;
 
   --radius-card: 0.75rem;
+  --shadow-card: 0 1px 2px rgb(16 38 63 / 0.06), 0 10px 30px rgb(16 38 63 / 0.06);
 }
 
 :root {
@@ -38,12 +47,47 @@ body {
   font-family: var(--font-sans);
   line-height: 1.6;
   text-rendering: optimizeLegibility;
+  text-wrap: pretty;
 }
 
-/* Visible keyboard focus everywhere; never remove without replacing. */
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+/* Anchor links must not land under the sticky header. */
+[id] {
+  scroll-margin-top: 6rem;
+}
+
+/*
+ * Visible keyboard focus everywhere. A navy inner line carries contrast on
+ * light surfaces; the orange halo keeps focus visible on the navy band.
+ * Never remove this without replacing it with something at least as visible.
+ */
 :focus-visible {
-  outline: 3px solid var(--color-orange);
+  outline: 2px solid var(--color-navy);
   outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--color-orange);
+  border-radius: 2px;
+}
+
+::selection {
+  background-color: var(--color-navy);
+  color: var(--color-cream);
+}
+
+/* Neutral weave for image slots that have no photo yet. Pure CSS: CSP-safe. */
+.placeholder-weave {
+  background-color: #f1e8dc;
+  background-image:
+    repeating-linear-gradient(45deg, rgb(16 38 63 / 0.055) 0 2px, transparent 2px 12px),
+    repeating-linear-gradient(-45deg, rgb(16 38 63 / 0.055) 0 2px, transparent 2px 12px);
 }
 
 /* Respect the operating system's reduced-motion setting. */
@@ -57,5 +101,6 @@ body {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

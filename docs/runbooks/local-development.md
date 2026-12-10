@@ -43,6 +43,34 @@ purpose.
 The seed writes six demo mats with suggested prices. It refuses to run if the
 catalogue already has products. Real prices are entered in the admin.
 
+### Put the publishable key in `.env` (once)
+
+The storefront calls the Store API server-to-server and needs the publishable
+key that the seed created:
+
+```bash
+KEY=$(psql "$DATABASE_URL_MIGRATOR" -tAc "select token from api_key where type='publishable' limit 1")
+sed -i "s|^MEDUSA_PUBLISHABLE_KEY=.*|MEDUSA_PUBLISHABLE_KEY=$KEY|" .env
+```
+
+Without it, pages fail closed with "The catalogue is not loading right now" and
+the server log says `MEDUSA_PUBLISHABLE_KEY is not set`. This key is publishable,
+not a secret, but it still lives only in `.env` (gitignored) so it cannot drift
+between environments.
+
+### Browser tests
+
+With Postgres, Redis, the backend and the storefront running:
+
+```bash
+pnpm test:e2e
+```
+
+Playwright reuses the running servers locally and starts its own in CI. It tests
+a **production** storefront build, so the CSP and hydration path match
+deployment. The first run needs Chromium once:
+`pnpm exec playwright install chromium`.
+
 ## Ports
 
 | Service | Port | Bound to |

@@ -8,6 +8,7 @@ export * from './money'
 export * from './shipping'
 export * from './custom-size'
 export * from './claims'
+export * from './color'
 export * from './constants'
 
 export * from './schemas/address'

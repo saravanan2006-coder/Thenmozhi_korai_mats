@@ -2,8 +2,8 @@ import type { NextConfig } from 'next'
 
 /**
  * Security headers live here so they also apply to static assets, which never
- * pass through middleware. A Content-Security-Policy is deliberately absent:
- * it needs a per-request nonce and lands with the design system in Phase 3.
+ * pass through middleware. The Content-Security-Policy is per-request (it needs
+ * a nonce), so it lives in middleware.ts instead.
  */
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },

@@ -114,6 +114,97 @@ jobs:
           COOKIE_SECRET: ci_only_secret_that_is_long_enough_32
           NEXT_PUBLIC_SITE_URL: https://example.com
 
+  e2e:
+    name: Browser tests and accessibility (axe)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [lint-and-test]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: tkm_migrator
+          POSTGRES_PASSWORD: tkm_migrator_dev
+          POSTGRES_DB: tkm
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tkm_migrator -d tkm"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://tkm_app:tkm_app_dev@127.0.0.1:5432/tkm
+      DATABASE_URL_MIGRATOR: postgres://tkm_migrator:tkm_migrator_dev@127.0.0.1:5432/tkm
+      REDIS_URL: redis://127.0.0.1:6379
+      MEDUSA_BACKEND_URL: http://127.0.0.1:9000
+      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+      STORE_CORS: http://127.0.0.1:3000
+      ADMIN_CORS: http://127.0.0.1:3000,http://127.0.0.1:9000
+      AUTH_CORS: http://127.0.0.1:3000,http://127.0.0.1:9000
+      JWT_SECRET: ci_only_secret_that_is_long_enough_32
+      COOKIE_SECRET: ci_only_secret_that_is_long_enough_32
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Chromium for Playwright
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Create least-privilege roles
+        run: psql "$DATABASE_URL_MIGRATOR" -v ON_ERROR_STOP=1 -f database/scripts/init-roles.sql
+
+      - name: Apply schema, seeds and invariants
+        run: pnpm db:verify
+
+      - name: Run Medusa migrations as the migrator role
+        run: pnpm --filter @tkm/backend exec medusa db:migrate
+        env:
+          DATABASE_URL: ${{ env.DATABASE_URL_MIGRATOR }}
+
+      - name: Re-apply grants after migrations
+        run: psql "$DATABASE_URL_MIGRATOR" -v ON_ERROR_STOP=1 -f database/scripts/grants.sql
+
+      - name: Seed the demo catalogue
+        run: pnpm --filter @tkm/backend seed
+
+      - name: Expose the publishable key to the storefront
+        run: |
+          KEY=$(psql "$DATABASE_URL_MIGRATOR" -tAc "select token from api_key where type='publishable' limit 1")
+          test -n "$KEY"
+          echo "MEDUSA_PUBLISHABLE_KEY=$KEY" >> "$GITHUB_ENV"
+
+      - name: Run Playwright, axe and CSP checks
+        run: pnpm test:e2e
+
+      - name: Upload Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
   audit:
     name: Dependency audit (high and above)
     runs-on: ubuntu-latest

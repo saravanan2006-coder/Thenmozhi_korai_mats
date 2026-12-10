@@ -29,6 +29,7 @@ string your UPI app shows and I will store that. It does not block Phase 2.
 | D3 | Return window and conditions | 7 days, unused/unwashed, original packing; damage replaced with photo proof within 48 h |
 | D4 | Bulk minimum + discount slabs | 10+ mats; 5% at 10, 10% at 50, 15% at 100; quote in 1 business day |
 | B4 | COD ceiling | ₹5,000, per zone override possible |
+| B6 | Custom-size rate and maximum area | ₹450 per sq ft, 80 sq ft cap — these are demo values seeded in `store_setting`; confirm the real rate before launch. The custom-size page recalculates from whatever the admin saves. |
 | — | Zone fees + free-shipping threshold | TN ₹0 over ₹1,499; South ₹99; rest ₹149; free over ₹1,999 (all editable in the dashboard) |
 | E1 | Analytics | Self-hosted Umami; GA4 + Meta Pixel wired but off until you enable them |
 | E2 | Tamil | `/ta` route and DB locale ready; no machine translation shipped |
