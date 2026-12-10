@@ -10,7 +10,7 @@
 | B1 | Prices | Admin sets them in the dashboard | No price in code. Phase 2 seeds demo prices, all marked and replaceable; launch checklist forbids demo prices in production. |
 | B2 | Shipping | All India, with shipping costs | `shipping_zone` (fee, free threshold, ETA, COD) per zone, mapped by pincode; fee computed server-side only. |
 | B5 | GST | Not registered — don't include it at all | **No tax fields, no GSTIN, no tax line, no "tax invoice" wording.** Invoice PDF = "Invoice" / "Bill of Supply". See `docs/claims-policy.md` §3. |
-| C1 | UPI | `saravanansharvan852@okicici`, payee "Thenmohi korai mats" | Stored in `store_setting` (not in code, not a secret). Screenshot + 12-digit UTR + admin verification. |
+| C1 | UPI | `8526171877@okbizaxis`, payee "Thenmohi korai mats" | Stored in `store_setting` (not in code, not a secret). Screenshot + 12-digit UTR + admin verification. |
 | — | Manufacturing claims | Don't mention factory-made or anything about production | Full copy ban on handmade / machine-made / factory-made / artisan. `docs/claims-policy.md`. |
 
 ### One thing to confirm when convenient

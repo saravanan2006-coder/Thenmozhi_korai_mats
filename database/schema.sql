@@ -367,7 +367,7 @@ create table if not exists store_setting (
   updated_by text,
   updated_at timestamptz not null default now()
 );
--- seeded in Phase 2: upi_vpa ('saravanansharvan852@okicici'),
+-- seeded in Phase 2: upi_vpa ('8526171877@okbizaxis'),
 -- upi_payee_name, cod_max_paise, support_phone, whatsapp_number,
 -- return_window_days, legal_name, business_address
 

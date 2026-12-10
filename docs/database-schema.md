@@ -272,7 +272,7 @@ Medusa connects as, giving a false sense of safety.
 | Shipping | **All India**, fee per `shipping_zone` the admin edits; COD/ETA also per zone |
 | Tax | **None.** Not GST-registered: no rate fields, no GSTIN, no tax line, no "tax invoice" wording |
 | Invoices | Plain invoice / bill of supply, sequential number, `subtotal + shipping − discount = total` |
-| UPI | `store_setting.upi_vpa` = `saravanansharvan852@okicici`; payee name stored as you gave it (see note below) |
+| UPI | `store_setting.upi_vpa` = `8526171877@okbizaxis`; payee name stored as you gave it (see note below) |
 | Product photos | Labelled placeholder slots until real photography exists |
 
 **Note on the UPI payee name:** you wrote "Thenmohi korai mats" but the brand is
