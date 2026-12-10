@@ -1,0 +1,226 @@
+# Database schema — THENMOZHI KORAI MATS
+
+Companion to `database/schema.sql` (executable DDL). This page explains the
+shape, the reasoning, and the rules that keep it correct.
+
+## 1. Conventions
+
+| Topic | Rule | Why |
+| --- | --- | --- |
+| Money | `BIGINT` **paise** everywhere (`price_paise`, `total_paise`) | Integers cannot drift; matches Medusa's minor-unit convention; ₹4,299 = 429900 |
+| GST | `gst_rate_bp` integer **basis points** (18% = `1800`) | No float percentages, exact invoice maths |
+| Time | `TIMESTAMPTZ`, UTC | One timezone to debug |
+| IDs | UUID v4 for our rows; Medusa ids are opaque text | Unguessable; no coupling to Medusa internals |
+| Public references | Order number is shown, but guest access uses an HMAC **token**, not the number | Invoice numbers must be sequential by law, so they can never be the access control |
+| Deletion | `deleted_at` where history matters; hard delete for ephemeral rows | Order/review history must survive |
+| PII | Only in Medusa customer/order tables; elsewhere just `ip_hash`, `subject_hash` | DPDP data-minimisation, shorter breach blast radius |
+
+## 2. Relationship map
+
+Medusa core tables are shown as external boxes: we store their IDs as text but
+create **no foreign keys** into them (Medusa renames/splits tables between minor
+versions; a FK would pin us to internals). Integrity is enforced in the
+application layer plus a nightly reconciliation job (`jobs/reconcile-orphans`).
+
+```mermaid
+erDiagram
+  MEDUSA_PRODUCT ||--o{ REVIEW : "product_id (no FK)"
+  MEDUSA_ORDER   ||--o{ REVIEW : "order_id (no FK)"
+  MEDUSA_ORDER   ||--o{ UPI_PAYMENT : "order_id (no FK)"
+  MEDUSA_ORDER   ||--o{ INVOICE : "order_id (no FK)"
+  MEDUSA_CUSTOMER ||--o{ WISHLIST_ITEM : "customer_id (no FK)"
+  MEDUSA_CUSTOMER ||--o{ REVIEW : "customer_id (no FK)"
+
+  REVIEW ||--o{ REVIEW_PHOTO : "has"
+  REVIEW ||--o{ REVIEW_VOTE : "has"
+  MEDIA_ASSET ||--o{ REVIEW_PHOTO : "stored as"
+  MEDIA_ASSET ||--o{ UPI_PAYMENT : "proof"
+  MEDIA_ASSET ||--o{ BULK_QUOTE : "attachment"
+  MEDIA_ASSET ||--o{ INVOICE : "pdf"
+  PINCODE_SERVICEABILITY ||--o{ MEDUSA_ORDER : "shipping rule"
+
+  REVIEW {
+    uuid id PK
+    text product_id
+    text order_id
+    smallint rating
+    review_status status
+    boolean verified_purchase
+  }
+  UPI_PAYMENT {
+    uuid id PK
+    text order_id
+    bigint amount_paise
+    char12 utr UK
+    upi_status status
+    text verified_by
+  }
+  INVOICE {
+    uuid id PK
+    text invoice_number
+    bigint total_paise
+    integer gst_rate_bp
+  }
+  BULK_QUOTE {
+    uuid id PK
+    int quantity_units
+    bigint estimated_total_paise
+    quote_status status
+  }
+  PINCODE_SERVICEABILITY {
+    char6 pincode PK
+    boolean serviceable
+    boolean cod_available
+    bigint shipping_fee_paise
+  }
+  AUDIT_LOG {
+    bigserial id PK
+    text action
+    text actor_id
+    jsonb metadata
+  }
+```
+
+## 3. Table-by-table
+
+### 3.1 `review` + `review_photo` + `review_vote`
+
+- Partial index `review_product_approved_idx` means the public listing query only
+  ever reads approved rows — a rejected/pending review can never leak through a
+  forgotten `WHERE`.
+- `review_one_per_order_product` (unique on `order_id, product_id`) stops one buyer
+  farming ten five-star reviews from one order.
+- `verified_purchase` is set **server-side** by checking the order belongs to the
+  customer and contains that product. Never accepted from the request body.
+- `helpful_count` is denormalised for cheap sorting; the source of truth is
+  `review_vote` (PK prevents double voting per hashed voter).
+- Photos live in `media_asset` with `scope = 'private'`, re-encoded to WebP and
+  served through short-lived signed URLs — never from the app origin.
+
+### 3.2 `wishlist_item`
+
+Server-side so it survives a device change; `unique (customer_id, product_id,
+variant_id)` makes the optimistic heart idempotent (`ON CONFLICT DO NOTHING`).
+Guest wishlists are `localStorage` only and merge on login.
+
+### 3.3 `bulk_quote`
+
+Contact details are stored because a quote cannot be answered without them; they
+are the only direct PII outside Medusa. `phone` and `gstin` are format-checked at
+the DB *and* by Zod (defence in depth). `turnstile_verified` must be `true` before
+an insert is accepted by the route handler.
+
+### 3.4 `pincode_serviceability`
+
+**Absence of a row means not serviceable.** This denies by default; a bug cannot
+accidentally ship to an unlisted pincode. Seeded in Phase 2 from your courier's
+list. The storefront never computes a fee from a prefix — it reads this table.
+
+### 3.5 `upi_payment`
+
+The security-critical table:
+
+1. `upi_utr_unique` — a UTR can be claimed **once, ever**. Re-submitting someone
+   else's reference, or reusing your own for a second order, fails at the DB.
+2. `amount_paise` is written from the **order** server-side, never from the form.
+3. `upi_verified_consistency` forces `verified_by` + `verified_at` when status is
+   `verified`, so no row can be marked paid anonymously.
+4. `screenshot_media_id` → `private` media only.
+5. Every state change also writes an `audit_log` row (actor, time, IP hash).
+
+### 3.6 `invoice`
+
+- `invoice_number` is sequential per `financial_year` (legal requirement) — so it
+  is **never** used for authorisation. Downloads require an authenticated owner or
+  a signed, expiring link.
+- `invoice_tax_math` CHECK guarantees the printed total equals the sum of parts.
+  A rounding bug becomes an insert failure, not a wrong invoice.
+- `invoice_order_unique` prevents two invoices for one order.
+
+### 3.7 `audit_log`
+
+Append-only: the app role can `INSERT`/`SELECT` but `UPDATE`/`DELETE` are revoked
+at the end of `schema.sql`. Stores `ip_hash`, never a raw IP, and never request
+bodies wholesale — `metadata` is a small allowlisted object.
+
+### 3.8 `idempotency_key`
+
+Key = client-generated UUID, scoped per endpoint. Flow: `INSERT … ON CONFLICT DO
+NOTHING` → if inserted, we own the attempt; if not, the first attempt's stored
+response is replayed. Prevents the classic "double-click created two orders /
+two UPI claims" class of bugs. Rows expire after 24 h and are purged by a job.
+
+### 3.9 `consent_record`
+
+DPDP needs provable consent, not a boolean in a cookie. Each banner interaction
+writes a row with purpose, policy version, timestamp and a hashed subject. Data
+export/deletion requests read from here to know what to include.
+
+### 3.10 `store_setting`
+
+Admin-editable operational values (UPI ID, COD ceiling, free-shipping threshold,
+support phone). One row per key, `jsonb` value, audited on write. No redeploy to
+change a shipping threshold.
+
+### 3.11 `content_page` / `faq_item`
+
+Policy pages are draft content you can edit without a deploy. `locale` column
+already accepts `ta`, so Tamil launches by inserting rows — no migration.
+
+### 3.12 `search_log`
+
+Answers "what do customers search that we do not sell" — the cheapest growth
+input. No PII (hashed session), 90-day retention enforced by a job.
+
+## 4. Indexing rules
+
+- Every list query has a matching index, and listings are **paginated** (max 24
+  items/page, max 100 via API).
+- Partial indexes for the hot paths (`status = 'approved'`,
+  `status = 'awaiting_verification'`).
+- `pg_trgm` GIN index added in Phase 3 on product name/description once the actual
+  catalogue columns are known (Medusa owns those tables; index is created in a
+  Medusa migration so it survives upgrades).
+- No index on `metadata` JSON; if audit queries need it later, add an expression
+  index deliberately.
+
+## 5. Migrations
+
+| Layer | Tool | Rule |
+| --- | --- | --- |
+| Medusa core + custom modules | `medusa db:migrate` | Never edit a shipped migration; always add a new one |
+| Standalone tables (`schema.sql`) | `node-pg-migrate` (Phase 2) | `schema.sql` is converted into numbered migrations; this file stays as the human-readable contract |
+| Seeds | `database/seeds/*.sql` | Idempotent (`ON CONFLICT DO NOTHING`), never run in production |
+
+Production runs migrations **before** the new container starts, from a dedicated
+`tkm_migrator` role with DDL rights. The app role has none.
+
+## 6. Roles and privileges
+
+| Role | Rights | Used by |
+| --- | --- | --- |
+| `tkm_migrator` | DDL + DML on schema | CI/CD migration step only |
+| `tkm_app` | DML on app tables; INSERT-only on `audit_log` | Medusa API/worker |
+| `tkm_readonly` | SELECT | Analytics, Umami export, ad-hoc support queries |
+
+Row-level security is **not** used: Medusa is the single writer and ownership is
+enforced in application code with tests for every endpoint (see
+`docs/security-checklist.md`). RLS would be bypassed anyway by the owner role
+Medusa connects as, giving a false sense of safety.
+
+## 7. Backup and restore
+
+- Neon: point-in-time restore on the free plan (short window) + nightly
+  `pg_dump -Fc` to R2 via `database/scripts/backup.sh`.
+- Restore is **tested monthly** into a scratch branch; a backup that has never
+  been restored is not a backup. Procedure and expected output go in
+  `docs/runbooks/restore.md` (Phase 2).
+- Encryption at rest is provided by both Neon and R2.
+
+## 8. Open schema questions (need your answer)
+
+1. **HSN code + GST rate** for machine-made korai mats (4601 vs 4602 is a common
+   classification trap). Your CA must confirm before invoices are generated.
+2. **Sizes** — the canonical list, in cm, decides variant option values.
+3. **Colours/designs** — decides how many variants per size.
+4. **COD ceiling** and per-zone shipping fees — seed values for the tables above.
