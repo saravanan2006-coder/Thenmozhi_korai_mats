@@ -56,7 +56,17 @@ Trust boundaries, in order of sensitivity:
 ### 3.2 Commerce API (`apps/backend`, Medusa v2)
 
 - Source of truth for catalogue, variants, prices, inventory, carts, orders,
-  promotions/coupons, fulfilments, customers, regions and tax lines.
+  promotions/coupons, fulfilments, customers, regions and price sets.
+- **No tax engine.** The business is not GST-registered, so Medusa tax
+  calculation is disabled and no tax line exists anywhere in the UI, emails or
+  PDFs (see `docs/claims-policy.md`).
+- **Catalogue is admin data, not code.** Sizes, colours, designs, dimensions and
+  prices are entered in the dashboard (`option_suggestion`, `variant_spec`,
+  Medusa price sets). A new size never needs a deploy — see
+  `docs/product-data-model.md`.
+- **Shipping is zone data.** All-India delivery via `shipping_zone` rows (fee,
+  free-shipping threshold, ETA, COD), mapped per pincode; the fee is computed
+  server-side at cart and again at order creation.
 - Admin UI ships with Medusa, served on `admin.` behind TOTP + Cloudflare Access
   (free tier) or an IP allowlist.
 - Custom modules extend it rather than forking it: reviews, wishlist, bulk

@@ -131,6 +131,47 @@ create table if not exists review_vote (
 comment on column review.order_id is 'No FK to Medusa order table on purpose: Medusa ids are text and its schema is versioned separately. Reconciliation job checks orphans nightly.';
 
 -- -----------------------------------------------------------------------------
+-- 4A. Catalogue options — the admin decides sizes, colours and designs.
+--     Nothing is hard-coded in the app. These rows power the picklists and the
+--     autocomplete suggestions in the admin product form; the admin can still
+--     type a brand-new size or colour. Actual purchasable options live on the
+--     Medusa product variants (size + colour combination = one variant).
+-- -----------------------------------------------------------------------------
+create table if not exists option_suggestion (
+  id          uuid primary key default gen_random_uuid(),
+  kind        text not null check (kind in ('size','colour','design','material','care')),
+  label       text not null check (char_length(label) between 1 and 60),
+  -- width/length only for kind='size'; lets us filter by dimension and draw
+  -- the "mat to scale" visual without parsing the label text.
+  width_cm    smallint check (width_cm  between 20 and 400),
+  length_cm   smallint check (length_cm between 20 and 600),
+  sort_order  smallint not null default 0,
+  is_active   boolean not null default true,
+  created_at  timestamptz not null default now(),
+  unique (kind, label)
+);
+create index if not exists option_suggestion_kind_idx on option_suggestion (kind, is_active, sort_order);
+
+-- Example seed intent (Phase 2): sizes 2x6/3x6/4x6/6x6 ft + 'Custom size',
+-- colours Natural / Maroon border / Coffee / Olive / Indigo / Multi-stripe.
+-- These are suggestions only; the owner edits them in the dashboard.
+
+-- 4B. Per-variant specs the admin fills in when creating a variant.
+--     Kept out of Medusa metadata so it can be indexed and queried (filters,
+--     shipping weight, size helper, scale visual).
+create table if not exists variant_spec (
+  variant_id      text primary key,             -- Medusa variant id (no FK, see docs)
+  width_cm        smallint not null check (width_cm  between 20 and 400),
+  length_cm       smallint not null check (length_cm between 20 and 600),
+  thickness_mm    smallint check (thickness_mm between 1 and 60),
+  weight_grams    integer check (weight_grams between 100 and 50000),
+  is_custom_size  boolean not null default false,
+  care_notes      text check (char_length(care_notes) <= 500),
+  updated_at      timestamptz not null default now()
+);
+comment on table variant_spec is 'Admin-entered physical dimensions per variant. Powers size filtering, the room calculator, the scale visual and shipping weight.';
+
+-- -----------------------------------------------------------------------------
 -- 4. Wishlist (server-side so it survives device changes)
 -- -----------------------------------------------------------------------------
 create table if not exists wishlist_item (
@@ -152,7 +193,6 @@ create table if not exists bulk_quote (
   contact_name           text not null check (char_length(contact_name) between 2 and 80),
   email                  text not null check (email ~* '^[^@\s]+@[^@\s]+\.[^@\s]{2,}$'),
   phone                  text not null check (phone ~ '^[6-9][0-9]{9}$'),        -- India mobile
-  gstin                  char(15) check (gstin ~ '^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$'),
   city                   text not null,
   state                  text not null,
   pincode                char(6) not null check (pincode ~ '^[1-9][0-9]{5}$'),
@@ -178,20 +218,34 @@ create trigger bulk_quote_touch before update on bulk_quote
   for each row execute function tkm_touch_updated_at();
 
 -- -----------------------------------------------------------------------------
--- 6. Pincode serviceability (drives shipping fee, COD, ETA — and blocks the rest)
+-- 6. Shipping: zones first, then pincode -> zone mapping.
+--    All-India delivery. Fees and ETAs are set by the admin per zone, so a fee
+--    change is a dashboard edit, not a deploy. A pincode with no row, or a row
+--    whose zone is inactive, is NOT serviceable (deny by default).
 -- -----------------------------------------------------------------------------
-create table if not exists pincode_serviceability (
-  pincode                    char(6) primary key check (pincode ~ '^[1-9][0-9]{5}$'),
-  serviceable                boolean not null default true,
-  cod_available              boolean not null default false,
-  eta_min_days               smallint not null default 4 check (eta_min_days between 1 and 20),
-  eta_max_days               smallint not null default 8 check (eta_max_days between 1 and 25),
-  shipping_fee_paise         bigint  not null default 0 check (shipping_fee_paise >= 0),
+create table if not exists shipping_zone (
+  code                         text primary key,          -- 'tn', 'south', 'metro', 'rest'
+  name                         text not null,              -- 'Tamil Nadu'
+  fee_paise                    bigint not null default 0 check (fee_paise >= 0),
   free_shipping_threshold_paise bigint check (free_shipping_threshold_paise >= 0),
-  zone                       text,
-  updated_at                 timestamptz not null default now(),
+  eta_min_days                 smallint not null default 4 check (eta_min_days between 1 and 20),
+  eta_max_days                 smallint not null default 8 check (eta_max_days between 1 and 25),
+  cod_available                boolean not null default false,
+  is_active                    boolean not null default true,
+  sort_order                   smallint not null default 0,
+  updated_at                   timestamptz not null default now(),
   check (eta_max_days >= eta_min_days)
 );
+
+create table if not exists pincode_serviceability (
+  pincode        char(6) primary key check (pincode ~ '^[1-9][0-9]{5}$'),
+  zone_code      text not null references shipping_zone (code) on delete restrict,
+  serviceable    boolean not null default true,
+  cod_available  boolean,                                  -- null = inherit from zone
+  updated_at     timestamptz not null default now()
+);
+create index if not exists pincode_zone_idx on pincode_serviceability (zone_code);
+
 comment on table pincode_serviceability is 'Absence of a row = NOT serviceable (deny by default). Never infer serviceability from a pincode prefix.';
 
 -- -----------------------------------------------------------------------------
@@ -223,37 +277,35 @@ create index if not exists upi_payment_order_idx   on upi_payment (order_id);
 create index if not exists upi_payment_pending_idx on upi_payment (created_at) where status = 'awaiting_verification';
 
 -- -----------------------------------------------------------------------------
--- 8. GST invoices (immutable once issued)
+-- 8. Invoices / bills (immutable once issued)
+--    The business is NOT GST-registered, so this document carries NO tax
+--    breakdown and no GSTIN. It is an order invoice / bill of supply, not a
+--    tax invoice. Never add tax lines here; see docs/claims-policy.md.
 -- -----------------------------------------------------------------------------
 create table if not exists invoice (
-  id                   uuid primary key default gen_random_uuid(),
-  order_id             text not null,
-  invoice_number       text not null,        -- sequential per FY, REQUIRED by GST law
-  financial_year       text not null,        -- e.g. '2026-27'
-  invoice_date         date not null default current_date,
-  place_of_supply_code char(2) not null,     -- 33 = Tamil Nadu
-  seller_gstin         char(15) not null,
-  buyer_gstin          char(15),
-  buyer_name           text not null,
-  buyer_address        text not null,
-  hsn_sac              char(6) not null,     -- confirm with your CA (mats: see open questions)
-  gst_rate_bp          integer not null check (gst_rate_bp between 0 and 2800),
-  taxable_value_paise  bigint not null check (taxable_value_paise >= 0),
-  cgst_paise           bigint not null default 0 check (cgst_paise >= 0),
-  sgst_paise           bigint not null default 0 check (sgst_paise >= 0),
-  igst_paise           bigint not null default 0 check (igst_paise >= 0),
-  cess_paise           bigint not null default 0 check (cess_paise >= 0),
-  round_off_paise      bigint not null default 0,
-  total_paise          bigint not null check (total_paise >= 0),
-  pdf_media_id         uuid references media_asset (id) on delete set null,
-  issued_by            text not null,
-  created_at           timestamptz not null default now(),
+  id                uuid primary key default gen_random_uuid(),
+  order_id          text not null,
+  invoice_number    text not null,        -- sequential per year, for your own books
+  financial_year    text not null,        -- e.g. '2026-27'
+  invoice_date      date not null default current_date,
+  buyer_name        text not null,
+  buyer_address     text not null,
+  buyer_phone       text,
+  subtotal_paise    bigint not null check (subtotal_paise >= 0),
+  shipping_paise    bigint not null default 0 check (shipping_paise >= 0),
+  discount_paise    bigint not null default 0 check (discount_paise >= 0),
+  total_paise       bigint not null check (total_paise >= 0),
+  amount_in_words   text,
+  pdf_media_id      uuid references media_asset (id) on delete set null,
+  issued_by         text not null,
+  created_at        timestamptz not null default now(),
   constraint invoice_number_unique unique (financial_year, invoice_number),
   constraint invoice_order_unique  unique (order_id),
-  constraint invoice_tax_math check (
-    total_paise = taxable_value_paise + cgst_paise + sgst_paise + igst_paise + cess_paise + round_off_paise
+  constraint invoice_total_math check (
+    total_paise = subtotal_paise + shipping_paise - discount_paise
   )
 );
+comment on table invoice is 'Non-GST invoice / bill of supply. No tax fields by design: the business is not GST-registered. Adding a tax line later requires a new migration and a registered GSTIN.';
 
 -- -----------------------------------------------------------------------------
 -- 9. Audit log (append-only; no PII, no secrets)
@@ -315,8 +367,9 @@ create table if not exists store_setting (
   updated_by text,
   updated_at timestamptz not null default now()
 );
--- seeded in Phase 2: upi_id, cod_max_paise, free_shipping_threshold_paise,
--- support_phone, whatsapp_number, return_window_days, gstin, legal_name
+-- seeded in Phase 2: upi_vpa ('saravanansharvan852@okicici'),
+-- upi_payee_name, cod_max_paise, support_phone, whatsapp_number,
+-- return_window_days, legal_name, business_address
 
 -- -----------------------------------------------------------------------------
 -- 13. Editable static content (policies, about, shipping, returns)
@@ -371,7 +424,8 @@ begin
     grant usage on schema public to tkm_app;
     grant select, insert, update, delete on
       media_asset, review, review_photo, review_vote, wishlist_item,
-      bulk_quote, pincode_serviceability, upi_payment, invoice,
+      bulk_quote, shipping_zone, pincode_serviceability, upi_payment, invoice,
+      option_suggestion, variant_spec,
       idempotency_key, consent_record, store_setting, content_page,
       faq_item, search_log
       to tkm_app;
@@ -393,7 +447,8 @@ commit;
 -- NOT IN THIS FILE, BY DESIGN
 --   coupon / promotion .............. Medusa promotions module (core tables)
 --   orders, cart, stock ............. Medusa core (+ reservations)
---   taxes .......................... Medusa tax lines, GST rules configured in Phase 4
+--   tax lines ...................... disabled. The business is NOT GST-registered;
+--                                    no tax line, no GSTIN, no "tax invoice" copy.
 --   blog posts ...................... MDX files in apps/storefront/content (fast, git-versioned)
 --   sessions ........................ Redis + Medusa auth (no custom session table)
 -- =============================================================================

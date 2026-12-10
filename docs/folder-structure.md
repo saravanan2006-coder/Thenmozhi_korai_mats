@@ -45,6 +45,8 @@ thenmozhi-korai-mats/
 │  │  │  ├─ lib/
 │  │  │  │  ├─ medusa/            # typed server client, never imported client-side
 │  │  │  │  ├─ pricing.ts         # formatMoney(paise) — display only
+│  │  │  │  ├─ shipping.ts        # zone → fee / free-threshold / ETA (server-side)
+│  │  │  │  ├─ claims.ts          # banned manufacturing terms, shared with the CI lint
 │  │  │  │  ├─ seo.ts             # metadata + JSON-LD builders
 │  │  │  │  ├─ i18n/              # next-intl config, message loading
 │  │  │  │  └─ security/          # csp nonce, csrf, turnstile, signed tokens
@@ -65,15 +67,15 @@ thenmozhi-korai-mats/
 │     │  ├─ jobs/                 # expire-unverified-orders, reconcile-orphans
 │     │  ├─ workflows/            # create-order-with-idempotency, verify-upi
 │     │  ├─ links/                # module links (product ↔ review summary)
-│     │  └─ utils/                # money, gst, hmac, ip-hash, safe-log
+│     │  └─ utils/                # money, hmac, ip-hash, safe-log
 │     ├─ medusa-config.ts
 │     └─ package.json
 ├─ packages/
 │  ├─ shared/                     # Zod schemas + types + constants shared by both apps
 │  │  ├─ src/schemas/             # address, pincode, upi-proof, quote, review, cart
 │  │  ├─ src/money.ts             # paise helpers (server-authoritative maths)
-│  │  ├─ src/gst.ts               # GST split (intra/inter-state), rounding rules
-│  │  ├─ src/constants.ts         # sizes, colours, statuses, limits
+│  │  ├─ src/shipping.ts          # zone → fee / free threshold / ETA
+│  │  ├─ src/constants.ts         # statuses, limits, validation bounds
 │  │  └─ src/index.ts
 │  ├─ ui/                         # design-system primitives used by storefront + admin
 │  ├─ config/                     # eslint, tsconfig base, tailwind preset

@@ -75,7 +75,8 @@ registrar you already trust. No hosting, no database, no email cost.
 - [ ] Cloudflare: zone active? R2 bucket name
 - [ ] Brevo: sender address (e.g. `orders@yourdomain.com`) and domain authenticated?
 - [ ] Sentry: project created?
-- [ ] GSTIN, legal entity name, registered address (needed for invoices, not secret but legally sensitive)
+- [ ] GSTIN, legal entity name, registered address, phone (needed on invoices/receipts; not secret but legally sensitive)
+      — **you are not GST-registered, so no GSTIN is expected**; we print a plain invoice / bill of supply
 - [ ] UPI ID + payee name (Phase 4)
 
 Anything that looks like a credential: paste it into `.env.local`, not here.

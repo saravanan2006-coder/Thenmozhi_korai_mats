@@ -8,7 +8,7 @@ shape, the reasoning, and the rules that keep it correct.
 | Topic | Rule | Why |
 | --- | --- | --- |
 | Money | `BIGINT` **paise** everywhere (`price_paise`, `total_paise`) | Integers cannot drift; matches Medusa's minor-unit convention; ₹4,299 = 429900 |
-| GST | `gst_rate_bp` integer **basis points** (18% = `1800`) | No float percentages, exact invoice maths |
+| Tax | **None.** Not GST-registered: no rate fields, no GSTIN, no tax line, no "tax invoice" wording | Registering is a deliberate migration, not a checkbox |
 | Time | `TIMESTAMPTZ`, UTC | One timezone to debug |
 | IDs | UUID v4 for our rows; Medusa ids are opaque text | Unguessable; no coupling to Medusa internals |
 | Public references | Order number is shown, but guest access uses an HMAC **token**, not the number | Invoice numbers must be sequential by law, so they can never be the access control |
@@ -58,8 +58,27 @@ erDiagram
   INVOICE {
     uuid id PK
     text invoice_number
+    bigint subtotal_paise
     bigint total_paise
-    integer gst_rate_bp
+  }
+  SHIPPING_ZONE {
+    text code PK
+    bigint fee_paise
+    bigint free_shipping_threshold_paise
+    boolean cod_available
+  }
+  OPTION_SUGGESTION {
+    uuid id PK
+    text kind
+    text label
+    smallint width_cm
+    smallint length_cm
+  }
+  VARIANT_SPEC {
+    text variant_id PK
+    smallint width_cm
+    smallint length_cm
+    boolean is_custom_size
   }
   BULK_QUOTE {
     uuid id PK
@@ -69,9 +88,9 @@ erDiagram
   }
   PINCODE_SERVICEABILITY {
     char6 pincode PK
+    text zone_code
     boolean serviceable
     boolean cod_available
-    bigint shipping_fee_paise
   }
   AUDIT_LOG {
     bigserial id PK
@@ -83,7 +102,20 @@ erDiagram
 
 ## 3. Table-by-table
 
-### 3.1 `review` + `review_photo` + `review_vote`
+### 3.1a `option_suggestion` + `variant_spec` (admin-managed catalogue)
+
+The owner does not fix the size/colour list up front, so nothing is hard-coded.
+
+- `option_suggestion` holds **suggestions** for the admin form (`size`, `colour`,
+  `design`, `material`, `care`). Sizes carry `width_cm`/`length_cm` so the
+  storefront can filter by dimension and draw the scale visual without parsing
+  labels like "3 x 6 ft".
+- Real purchasable options live on Medusa product variants; a variant is one
+  size × one colour. `variant_spec` adds the physical data the admin types in
+  (cm, thickness, weight, custom-size flag) and is keyed by Medusa variant id.
+- Detail and the seed plan: `docs/product-data-model.md`.
+
+### 3.2 `review` + `review_photo` + `review_vote`
 
 - Partial index `review_product_approved_idx` means the public listing query only
   ever reads approved rows — a rejected/pending review can never leak through a
@@ -106,15 +138,24 @@ Guest wishlists are `localStorage` only and merge on login.
 ### 3.3 `bulk_quote`
 
 Contact details are stored because a quote cannot be answered without them; they
-are the only direct PII outside Medusa. `phone` and `gstin` are format-checked at
+are the only direct PII outside Medusa. `phone` and `pincode` are format-checked at
 the DB *and* by Zod (defence in depth). `turnstile_verified` must be `true` before
-an insert is accepted by the route handler.
+an insert is accepted by the route handler. No GSTIN field: the business is not
+GST-registered, so asking for one would promise something we cannot deliver.
 
-### 3.4 `pincode_serviceability`
+### 3.4 `shipping_zone` + `pincode_serviceability`
 
-**Absence of a row means not serviceable.** This denies by default; a bug cannot
-accidentally ship to an unlisted pincode. Seeded in Phase 2 from your courier's
-list. The storefront never computes a fee from a prefix — it reads this table.
+All-India delivery, but the fee is a **per-zone** value the admin edits, not a
+per-pincode row we maintain by hand:
+
+- `shipping_zone` holds `fee_paise`, `free_shipping_threshold_paise`, ETA window
+  and `cod_available`. Changing the fee is a dashboard edit (new row version +
+  audit), never a deploy.
+- `pincode_serviceability` only maps a pincode to a zone and can override COD.
+  **Absence of a row means not serviceable** — deny by default, so a bug cannot
+  ship to an unlisted pincode.
+- The storefront never derives a fee from a pincode prefix; it reads zone → fee
+  server-side, at cart and again at order creation.
 
 ### 3.5 `upi_payment`
 
@@ -130,11 +171,15 @@ The security-critical table:
 
 ### 3.6 `invoice`
 
-- `invoice_number` is sequential per `financial_year` (legal requirement) — so it
-  is **never** used for authorisation. Downloads require an authenticated owner or
-  a signed, expiring link.
-- `invoice_tax_math` CHECK guarantees the printed total equals the sum of parts.
-  A rounding bug becomes an insert failure, not a wrong invoice.
+- Plain **invoice / bill of supply** — no tax breakdown, no GSTIN, no "tax
+  invoice" wording. The business is not GST-registered; pretending otherwise on a
+  PDF is the kind of claim that creates legal exposure.
+- `invoice_number` is sequential per `financial_year` (good bookkeeping, and a
+  legal requirement the day you register) — so it is **never** used for
+  authorisation. Downloads require an authenticated owner or a signed, expiring
+  link.
+- `invoice_total_math` CHECK guarantees `subtotal + shipping − discount = total`.
+  A rounding bug becomes an insert failure, not a wrong bill.
 - `invoice_order_unique` prevents two invoices for one order.
 
 ### 3.7 `audit_log`
@@ -217,10 +262,20 @@ Medusa connects as, giving a false sense of safety.
   `docs/runbooks/restore.md` (Phase 2).
 - Encryption at rest is provided by both Neon and R2.
 
-## 8. Open schema questions (need your answer)
+## 8. Resolved from your answers
 
-1. **HSN code + GST rate** for machine-made korai mats (4601 vs 4602 is a common
-   classification trap). Your CA must confirm before invoices are generated.
-2. **Sizes** — the canonical list, in cm, decides variant option values.
-3. **Colours/designs** — decides how many variants per size.
-4. **COD ceiling** and per-zone shipping fees — seed values for the tables above.
+| Question | Decision |
+| --- | --- |
+| Sizes | **Admin-defined.** `option_suggestion` supplies suggestions; real values live on variants. `variant_spec` records cm + custom-size flag. `docs/product-data-model.md` |
+| Colours / designs | **Admin-defined**, same mechanism, with suggestions while typing |
+| Prices | **Admin sets them** in the dashboard per variant; no price lives in code |
+| Shipping | **All India**, fee per `shipping_zone` the admin edits; COD/ETA also per zone |
+| Tax | **None.** Not GST-registered: no rate fields, no GSTIN, no tax line, no "tax invoice" wording |
+| Invoices | Plain invoice / bill of supply, sequential number, `subtotal + shipping − discount = total` |
+| UPI | `store_setting.upi_vpa` = `saravanansharvan852@okicici`; payee name stored as you gave it (see note below) |
+| Product photos | Labelled placeholder slots until real photography exists |
+
+**Note on the UPI payee name:** you wrote "Thenmohi korai mats" but the brand is
+"THENMOZHI KORAI MATS". The name customers see in their UPI app comes from your
+bank/UPI registration, and a mismatch makes people abandon the payment. Please
+confirm the exact registered name; I will store whatever your UPI app shows.

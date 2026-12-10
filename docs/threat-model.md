@@ -11,13 +11,14 @@ adds an asset or an actor updates this file **before** the code merges.
 | A1 | Customer PII (name, phone, address, email) | DPDP breach notification, fraud, harassment | Lives in Medusa customer/order tables; `ip_hash` elsewhere |
 | A2 | Order + payment records (UPI UTRs, amounts) | Revenue loss, payment disputes, tax exposure | Money is server-computed only |
 | A3 | Admin credentials and sessions | Full store takeover, data exfiltration | TOTP + RBAC + audit + separate host |
-| A4 | GST invoices (name, address, GSTIN) | Tax/legal liability | Immutable rows, signed downloads |
+| A4 | Invoices / bills (name, address, phone) | Privacy exposure, consumer-law claims risk | Immutable rows, signed downloads, **no tax wording at all** (not GST-registered) |
 | A5 | Inventory and price integrity | Oversell, margin loss, reputation | Medusa reservations + transactions |
 | A6 | Review content and customer photos | Defacement, malware hosting, legal claims | Moderated, re-encoded, private bucket |
 | A7 | Bulk-quote submissions + attachments | B2B lead leakage, malware upload | Turnstile, type allowlist, private bucket |
 | A8 | Media/CDN and bandwidth | Cost blow-up (small on free tier) | R2 egress free; upload caps |
 | A9 | Secrets (DB URL, SMTP key, JWT/HMAC secrets) | Total compromise | Env vars only, gitleaks in CI |
 | A10 | Availability (checkout, admin) | Direct revenue loss on launch day | Single VM risk accepted; see §6 |
+| A11 | Brand trust / legal standing of marketing copy | Consumer Protection Act exposure, ad takedown, refund disputes | `docs/claims-policy.md` + automated banned-term lint |
 
 ## 2. Actors and capabilities
 
@@ -64,6 +65,8 @@ Severity: **H** = launch blocker, **M** = must be fixed before public traffic,
 | T22 | **DPDP non-compliance** (no consent, no deletion, unclear retention) | M | `consent_record`, privacy page, export/delete endpoints, retention jobs, breach runbook, `security.txt` | 5, 8 |
 | T23 | **Pincode API abuse / enumeration** | L | Cached lookups, 60 req/min/IP, no bulk return of serviceability | 3 |
 | T24 | **Malicious markdown in policy pages** (admin-only) | L | Same sanitizer as reviews; admin content still treated as untrusted output | 6 |
+| T25 | **Misleading manufacturing claim** — copy says handmade, machine-made or factory-made | M | `docs/claims-policy.md`: describe the product, never its production. Banned-term lint fails CI on seed data, messages and rendered HTML; product titles rejected server-side | 3 |
+| T26 | **Fake tax claim** — a page or PDF implies GST registration | M | No GSTIN/rate fields exist in the schema; invoice is titled "Invoice" / "Bill of Supply"; review checklist item forbids tax wording | 4, 6 |
 
 ## 4. STRIDE summary
 

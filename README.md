@@ -1,11 +1,18 @@
 # THENMOZHI KORAI MATS — storefront + commerce platform
 
-Machine-woven (factory) korai / sedge-grass mats, sold direct in India.
-**Never** described as handmade anywhere in copy, alt text, metadata or schema.
+Korai / sedge-grass mats, sold direct in India.
 
-- **Phase status:** Phase 1 complete — awaiting approval (see `docs/phase-1-security-gate.md`)
+**Copy rule:** never make a manufacturing-method claim of any kind. Say what the
+mat *is* and what it *does* — nothing about how it is produced. See
+`docs/claims-policy.md` (the only file allowed to name the banned terms).
+
+- **Phase status:** Phase 1 complete, revised for your answers — awaiting approval
 - **Currency:** INR (all money stored as integer **paise**)
+- **Tax:** not GST-registered. No tax line, no GSTIN, no "tax invoice" wording.
+  Customer documents are invoices / bills of supply.
 - **Languages:** English at launch, Tamil-ready routing and content model
+- **Catalogue:** sizes, colours, designs and prices are entered by the admin —
+  nothing is hard-coded (see `docs/product-data-model.md`)
 
 ## Stack (all free / open source)
 
@@ -35,7 +42,9 @@ Machine-woven (factory) korai / sedge-grass mats, sold direct in India.
 | `docs/folder-structure.md` | Monorepo layout and conventions |
 | `docs/database-schema.md` | ERD, Medusa-core vs custom tables, indexing, migrations, DB roles |
 | `database/schema.sql` | Executable DDL for every custom table |
-| `docs/threat-model.md` | Assets, attackers, 20 abuse cases, controls, residual risk |
+| `docs/threat-model.md` | Assets, attackers, 26 abuse cases, controls, residual risk |
+| `docs/product-data-model.md` | Admin-defined sizes, colours, prices and variant specs |
+| `docs/claims-policy.md` | Banned terms (no manufacturing claims, no GST claims), price honesty |
 | `docs/security-checklist.md` | Security gate for every phase + OWASP ASVS L2 mapping |
 | `docs/accounts-and-free-tiers.md` | Accounts you must create, verified limits, signup order |
 | `docs/open-questions.md` | Business questions blocking Phase 2 seed data, with defaults |

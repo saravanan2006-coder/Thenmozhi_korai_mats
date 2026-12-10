@@ -46,6 +46,7 @@ date. Lows are logged.
 - [ ] No price or stock rendered from client state; SSR value is authoritative
 - [ ] Search/filter inputs: server-side validation, result caps, rate limited
 - [ ] `prefers-reduced-motion` honoured; no animation blocks interaction
+- [ ] Copy lint passes: zero banned manufacturing terms in seed data, messages, metadata, alt text and rendered HTML (`docs/claims-policy.md`)
 
 ### G4 — Cart, checkout, COD, UPI
 
@@ -56,6 +57,8 @@ date. Lows are logged.
 - [ ] CSRF: origin check + double-submit token on all mutations
 - [ ] No card fields anywhere; no gateway keys in the repo
 - [ ] COD ceilings + phone/pincode sanity checks enforced server-side
+- [ ] Shipping fee + free-shipping threshold read from `shipping_zone` server-side; a client-sent fee is ignored
+- [ ] No tax line, no GSTIN field, no "GST" or "tax invoice" string anywhere in cart, checkout, emails or PDFs
 - [ ] Turnstile verified server-side on checkout
 
 ### G5 — Accounts, wishlist, reviews, coupons, quotes
@@ -76,6 +79,7 @@ date. Lows are logged.
 - [ ] RBAC deny-by-default; a `packer` cannot refund or verify UPI (test)
 - [ ] Every admin mutation audited with actor, before/after summary
 - [ ] Invoice numbers sequential, gaps impossible inside a transaction, PDFs private
+- [ ] PDF is titled "Invoice" / "Bill of Supply": no tax breakdown, no GSTIN, total = subtotal + shipping − discount (CHECK enforced)
 - [ ] CSV exports neutralise formula injection
 - [ ] Audit log viewer is read-only and itself audited
 
@@ -124,7 +128,7 @@ date. Lows are logged.
 
 | Test type | Scope | Phase |
 | --- | --- | --- |
-| Unit (vitest) | GST split incl. rounding, coupon eligibility, shipping-fee selection, UTR validation, stock decrement | 2, 4, 5 |
+| Unit (vitest) | Shipping zone → fee selection at the free-shipping boundary, coupon eligibility, UTR validation, custom-size price from cm, stock decrement | 2, 4, 5 |
 | Integration | checkout → order → payment → invoice; UPI verify; upload pipeline | 4, 5 |
 | Authorization | two-user matrix for orders, addresses, reviews, quotes, invoices | 5, 6 |
 | E2E (Playwright) | search → PDP → variant → cart → COD checkout → order tracking; UPI path | 3, 4 |
