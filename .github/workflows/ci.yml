@@ -1,0 +1,133 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-test:
+    name: Lint, types, unit tests, copy guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Copy guard (no production or tax claims)
+        run: pnpm check:copy
+
+      - name: Secret scan (dependency-free)
+        run: pnpm secrets
+
+  database:
+    name: Schema and seeds on real PostgreSQL
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: tkm_migrator
+          POSTGRES_PASSWORD: tkm_migrator_dev
+          POSTGRES_DB: tkm
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tkm_migrator -d tkm"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://tkm_app:tkm_app_dev@127.0.0.1:5432/tkm
+      DATABASE_URL_MIGRATOR: postgres://tkm_migrator:tkm_migrator_dev@127.0.0.1:5432/tkm
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Create least-privilege roles
+        run: psql "$DATABASE_URL_MIGRATOR" -v ON_ERROR_STOP=1 -f database/scripts/init-roles.sql
+
+      - name: Apply schema, seeds and invariants
+        run: pnpm db:verify
+
+  build:
+    name: Build storefront and backend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+        env:
+          # Build-time placeholders only; no secret is required to compile.
+          JWT_SECRET: ci_only_secret_that_is_long_enough_32
+          COOKIE_SECRET: ci_only_secret_that_is_long_enough_32
+          NEXT_PUBLIC_SITE_URL: https://example.com
+
+  audit:
+    name: Dependency audit (high and above)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm audit --audit-level=high

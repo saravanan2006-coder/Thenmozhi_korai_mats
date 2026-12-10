@@ -44,3 +44,8 @@ backups/
 .idea
 .DS_Store
 *.sw?
+
+# Medusa build + local state
+.medusa
+.cache
+*.pid

@@ -1,0 +1,75 @@
+# Local development
+
+Everything runs on your machine; nothing here is exposed to the network.
+
+## First run
+
+```bash
+git clone <your-repo> thenmozhi && cd thenmozhi
+./scripts/bootstrap.sh
+```
+
+`bootstrap.sh` checks tools, creates `.env` from `.env.example`, installs git
+hooks, starts Postgres + Redis on loopback only, applies the schema and seeds,
+and runs the database invariant checks.
+
+## Daily commands
+
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Storefront on http://localhost:3000 |
+| `pnpm dev:backend` | Medusa API on http://localhost:9000, admin at `/app` |
+| `pnpm db:verify` | Apply schema + seeds, assert invariants and grants |
+| `pnpm test` | Unit tests (shared rules) |
+| `pnpm lint` / `pnpm typecheck` | Static checks |
+| `pnpm check:copy` | Fails on production or tax claims in copy |
+| `pnpm secrets` | Dependency-free secret scan |
+| `pnpm verify` | All of the above, in order |
+
+## First backend start only
+
+```bash
+# Migrations need DDL rights, so use the migrator role for this command only.
+DATABASE_URL="$DATABASE_URL_MIGRATOR" pnpm --filter @tkm/backend exec medusa db:migrate
+# Re-apply grants: Medusa just created dozens of new tables.
+psql "$DATABASE_URL_MIGRATOR" -v ON_ERROR_STOP=1 -f database/scripts/grants.sql
+pnpm --filter @tkm/backend seed
+```
+
+`medusa db:migrate` creates Medusa's own commerce tables. Our schema is separate
+and applied by `pnpm db:verify`; the two never share a migration history on
+purpose.
+
+The seed writes six demo mats with suggested prices. It refuses to run if the
+catalogue already has products. Real prices are entered in the admin.
+
+## Ports
+
+| Service | Port | Bound to |
+| --- | --- | --- |
+| Storefront | 3000 | 127.0.0.1 |
+| Medusa | 9000 | 127.0.0.1 |
+| Postgres | 55432 | 127.0.0.1 |
+| Redis | 56379 | 127.0.0.1 |
+
+Nothing is bound to `0.0.0.0`. If you need to test from a phone on the same
+network, use a tunnel, not a port change.
+
+## Podman instead of Docker
+
+```bash
+alias docker=podman
+podman compose -f infrastructure/docker-compose.dev.yml up -d
+```
+
+The compose file uses only features both engines support.
+
+## Resetting the database
+
+```bash
+docker compose -f infrastructure/docker-compose.dev.yml down -v
+pnpm db:up && pnpm db:verify
+```
+
+`-v` deletes the data volume. That is the point; never run it against anything
+whose name you did not read twice.

@@ -1,0 +1,27 @@
+# gitleaks configuration — Phase 2 baseline.
+# Docs: https://github.com/gitleaks/gitleaks
+title = "thenmozhi-korai-mats"
+
+[extend]
+# Keep the default ruleset, then add repo-specific allowances below.
+useDefault = true
+
+[allowlist]
+description = "Local development placeholders and documentation examples"
+paths = [
+  # Documented placeholders, never real credentials.
+  '''\.env\.example$''',
+  # The secret-scan script itself contains the patterns it searches for.
+  '''scripts/check-secrets\.sh$''',
+  # Threat model / docs quote example token shapes.
+  '''docs/.*\.md$''',
+]
+# Fake keys used by CI and local dev must not block a build.
+regexes = [
+  '''CHANGE_ME''',
+  '''tkm_app_dev''',
+  '''tkm_migrator_dev''',
+  '''devpass_local_only''',
+  '''1x00000000000000000000AA''',
+  '''1x0000000000000000000000000000000AA''',
+]

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Runs before every commit. Fast checks only; the full suite runs in CI.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+./scripts/check-secrets.sh
+node scripts/copy-lint.mjs

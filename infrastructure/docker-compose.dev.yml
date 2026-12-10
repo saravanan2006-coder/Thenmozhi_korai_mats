@@ -1,0 +1,46 @@
+# Local development stack. NOT for production (see infrastructure/docker-compose.yml in Phase 8).
+# Both ports are bound to 127.0.0.1 so nothing is reachable from the LAN.
+name: tkm-dev
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: tkm_migrator
+      POSTGRES_PASSWORD: tkm_migrator_dev
+      POSTGRES_DB: tkm
+      # Fail fast on a misconfigured locale instead of silently using SQL_ASCII.
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - tkm-pgdata:/var/lib/postgresql/data
+      # Runs once, on first start, before anything else: least-privilege roles.
+      - ../database/scripts/init-roles.sql:/docker-entrypoint-initdb.d/00-init-roles.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tkm_migrator -d tkm"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    # No persistence: Redis here is cache/rate-limit/lock only. Losing it must
+    # never lose money or orders, so AOF/RDB are deliberately off.
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "127.0.0.1:56379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+volumes:
+  tkm-pgdata:

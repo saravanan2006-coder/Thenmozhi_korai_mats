@@ -6,7 +6,7 @@ Korai / sedge-grass mats, sold direct in India.
 mat *is* and what it *does* — nothing about how it is produced. See
 `docs/claims-policy.md` (the only file allowed to name the banned terms).
 
-- **Phase status:** Phase 1 complete, revised for your answers — awaiting approval
+- **Phase status:** Phase 1 approved; Phase 2 delivered — awaiting approval
 - **Currency:** INR (all money stored as integer **paise**)
 - **Tax:** not GST-registered. No tax line, no GSTIN, no "tax invoice" wording.
   Customer documents are invoices / bills of supply.
@@ -47,9 +47,51 @@ mat *is* and what it *does* — nothing about how it is produced. See
 | `docs/claims-policy.md` | Banned terms (no manufacturing claims, no GST claims), price honesty |
 | `docs/security-checklist.md` | Security gate for every phase + OWASP ASVS L2 mapping |
 | `docs/accounts-and-free-tiers.md` | Accounts you must create, verified limits, signup order |
-| `docs/open-questions.md` | Business questions blocking Phase 2 seed data, with defaults |
-| `docs/phase-1-security-gate.md` | What was added, checks run, open risks |
+| `docs/open-questions.md` | Business questions still open, with defaults |
+| `docs/phase-1-security-gate.md` | Phase 1 gate: checks run, open risks |
+| `docs/phase-2-security-gate.md` | Phase 2 gate: what runs, what was verified, what was not |
 
 ## Local development
 
-Not set up yet — that is Phase 2. Nothing in this repo runs at the moment.
+```bash
+./scripts/bootstrap.sh     # tools check, .env, hooks, Postgres+Redis, schema, checks
+pnpm dev                   # storefront  http://localhost:3000
+pnpm dev:backend           # Medusa      http://localhost:9000 (admin at /app)
+
+pnpm verify                # lint + types + tests + copy guard + secret scan
+pnpm db:verify             # schema, seeds and grant invariants on real PostgreSQL
+```
+
+First backend start only:
+
+```bash
+pnpm --filter @tkm/backend exec medusa db:migrate
+pnpm --filter @tkm/backend seed
+```
+
+Full details: `docs/runbooks/local-development.md`. Backups and restores:
+`docs/runbooks/restore.md`.
+
+## Repository layout
+
+```
+apps/storefront     Next.js App Router storefront
+apps/backend        Medusa v2 commerce backend + six-product demo seed
+packages/shared     money, shipping, custom-size and validation rules (tested)
+packages/config     shared ESLint and TypeScript base
+database            schema.sql, seeds, role scripts, invariant verifier
+infrastructure      docker-compose for local Postgres + Redis
+scripts             bootstrap, secret scan, copy guard, backup, restore test
+docs                architecture, threat model, policies, runbooks, gates
+```
+
+## Non-negotiables encoded in tests
+
+- Money is integer paise (`packages/shared/src/money.ts`); invoice totals are a
+  database CHECK constraint.
+- A pincode with no row is **not serviceable**; the shipping fee is computed
+  server-side from the zone, never trusted from the browser.
+- The same UPI reference can never be claimed twice (`upi_utr_unique`).
+- `pnpm check:copy` fails the build on any production-method or tax claim.
+- `pnpm db:verify` fails if the app role can update the audit log or run DDL.
+

@@ -1,0 +1,61 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens. The palette is fixed by the brand rules:
+ *  - deep navy for text and for text ON orange (never white on orange)
+ *  - orange #FF7A1A for primary calls to action
+ *  - warm cream/sand for surfaces, so the pages do not look like a dashboard
+ * Phase 3 adds the full type scale and self-hosted fonts through @theme.
+ */
+@theme {
+  --color-navy: #10263f;
+  --color-navy-soft: #1b3a5c;
+  --color-orange: #ff7a1a;
+  --color-orange-deep: #e8650a;
+  --color-cream: #faf6f0;
+  --color-sand: #eadfcf;
+  --color-ink-muted: #4a5a6b;
+
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans',
+    'Noto Sans Tamil', sans-serif;
+
+  --radius-card: 0.75rem;
+}
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-cream);
+  color: var(--color-navy);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  text-rendering: optimizeLegibility;
+}
+
+/* Visible keyboard focus everywhere; never remove without replacing. */
+:focus-visible {
+  outline: 3px solid var(--color-orange);
+  outline-offset: 2px;
+}
+
+/* Respect the operating system's reduced-motion setting. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

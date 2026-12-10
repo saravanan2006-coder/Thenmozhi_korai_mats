@@ -245,8 +245,13 @@ Production runs migrations **before** the new container starts, from a dedicated
 | Role | Rights | Used by |
 | --- | --- | --- |
 | `tkm_migrator` | DDL + DML on schema | CI/CD migration step only |
-| `tkm_app` | DML on app tables; INSERT-only on `audit_log` | Medusa API/worker |
+| `tkm_app` | DML on all tables (Medusa's and ours); INSERT-only on `audit_log` | Medusa API/worker |
 | `tkm_readonly` | SELECT | Analytics, Umami export, ad-hoc support queries |
+
+`database/scripts/grants.sql` must run **after** every `medusa db:migrate`:
+Medusa creates new tables, and the blanket `GRANT ... ON ALL TABLES` only covers
+tables that existed when it ran. It then revokes `UPDATE`/`DELETE` on
+`audit_log`, so the append-only rule survives the blanket grant.
 
 Row-level security is **not** used: Medusa is the single writer and ownership is
 enforced in application code with tests for every endpoint (see
