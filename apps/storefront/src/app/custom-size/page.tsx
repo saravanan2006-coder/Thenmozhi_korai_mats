@@ -14,7 +14,8 @@ import { Card, CardBody } from '@/components/ui/card'
 import { errorTextClasses, inputClasses, labelClasses, helpClasses } from '@/components/ui/field'
 import { SITE_COPY } from '@/content/site'
 import { parseCustomSizeQuery } from '@/lib/custom-size-input'
-import { getPublicSettings, type PublicSettings } from '@/lib/medusa'
+import { toProductView, type ProductView } from '@/lib/catalogue'
+import { getPublicSettings, listProducts, type PublicSettings } from '@/lib/medusa'
 import { listSizeSuggestions, type SizeSuggestion } from '@/lib/sizes'
 
 export const metadata: Metadata = {
@@ -48,12 +49,34 @@ export default async function CustomSizePage({
     console.error('Custom size page could not load size suggestions', error)
   }
 
+  // Custom-size rates are per mat, not one global number. The rate lives in
+  // each product's admin metadata, so a new mat or a changed rate needs no
+  // deploy. A mat without a rate is quoted by hand, never at an invented price.
+  let products: ProductView[] = []
+  try {
+    const data = await listProducts({ limit: 100 })
+    products = data.products.map(toProductView)
+  } catch (error) {
+    console.error('Custom size page could not load the catalogue', error)
+  }
+
+  const requestedHandle = typeof params.mat === 'string' ? params.mat : undefined
+  const selectedMat =
+    products.find((product) => product.handle === requestedHandle) ??
+    products.find((product) => product.customSizeRatePaisePerSqFt !== null) ??
+    products[0] ??
+    null
+  const ratePaisePerSqFt = selectedMat?.customSizeRatePaisePerSqFt ?? null
+
   const limits = {
     ...DEFAULT_CUSTOM_SIZE_LIMITS,
+    maxShortSideCm:
+      settings?.custom_size_max_short_side_cm ?? DEFAULT_CUSTOM_SIZE_LIMITS.maxShortSideCm,
+    maxLongSideCm:
+      settings?.custom_size_max_long_side_cm ?? DEFAULT_CUSTOM_SIZE_LIMITS.maxLongSideCm,
     maxAreaSqFt:
       settings?.custom_size_max_area_sqft ?? DEFAULT_CUSTOM_SIZE_LIMITS.maxAreaSqFt,
   }
-  const ratePaisePerSqFt = settings?.custom_size_rate_paise_per_sqft ?? null
   const input = parseCustomSizeQuery(params, limits)
 
   let quote: CustomSizeQuote | null = null
@@ -73,6 +96,7 @@ export default async function CustomSizePage({
   }
 
   const examples = sizes.slice(0, 3)
+  const exampleMat = selectedMat ? `&mat=${encodeURIComponent(selectedMat.handle)}` : ''
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
@@ -92,7 +116,36 @@ export default async function CustomSizePage({
             aria-label="Calculate a custom size price"
             className="mt-8 rounded-card border border-sand bg-white p-5 shadow-card sm:p-6"
           >
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div>
+              <label htmlFor="mat" className={labelClasses}>
+                Which mat?
+              </label>
+              {products.length > 0 ? (
+                <select
+                  id="mat"
+                  name="mat"
+                  defaultValue={selectedMat?.handle ?? ''}
+                  className={inputClasses}
+                  aria-describedby="mat-help"
+                >
+                  {products.map((product) => (
+                    <option key={product.handle} value={product.handle}>
+                      {product.title}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <p className={errorTextClasses}>
+                  The mat list is not loading right now. Please try again in a minute.
+                </p>
+              )}
+              <p id="mat-help" className={helpClasses}>
+                Each mat has its own custom-size rate. Pick the mat first; the price below uses
+                that mat&apos;s rate.
+              </p>
+            </div>
+
+            <div className="mt-5 grid gap-5 sm:grid-cols-2">
               <div>
                 <label htmlFor="width" className={labelClasses}>
                   Width (cm)
@@ -130,8 +183,10 @@ export default async function CustomSizePage({
             </div>
 
             <p id="size-limits" className={helpClasses}>
-              Whole centimetres. Width {limits.minWidthCm}–{limits.maxWidthCm} cm, length{' '}
-              {limits.minLengthCm}–{limits.maxLengthCm} cm, up to {limits.maxAreaSqFt} sq ft.
+              Whole centimetres. The shorter side can be {limits.minWidthCm}–
+              {limits.maxShortSideCm} cm (up to 4 ft) and the longer side {limits.minLongSideCm}–
+              {limits.maxLongSideCm} cm (up to 6 ft). We check the shorter and longer sides, so
+              you can enter the measurements in either order.
             </p>
 
             <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -139,7 +194,7 @@ export default async function CustomSizePage({
               {examples.map((size) => (
                 <Link
                   key={size.label}
-                  href={`/custom-size?width=${size.widthCm}&length=${size.lengthCm}`}
+                  href={`/custom-size?width=${size.widthCm}&length=${size.lengthCm}${exampleMat}`}
                   className="text-sm font-semibold text-navy underline decoration-orange decoration-2 underline-offset-4"
                 >
                   {size.label}
@@ -147,12 +202,19 @@ export default async function CustomSizePage({
               ))}
             </div>
 
-            {ratePaisePerSqFt !== null && ratePaisePerSqFt > 0 && (
+            {selectedMat && (
               <p className="mt-5 border-t border-sand pt-4 text-sm text-ink-muted">
-                Current rate: <strong className="font-semibold text-navy">
-                  {formatINR(ratePaisePerSqFt)} per square foot
-                </strong>
-                . The rate is set in the admin dashboard, not in the page.
+                Rate for <strong className="font-semibold text-navy">{selectedMat.title}</strong>:{' '}
+                {ratePaisePerSqFt !== null ? (
+                  <>
+                    <strong className="font-semibold text-navy">
+                      {formatINR(ratePaisePerSqFt)} per square foot
+                    </strong>
+                    . Each mat has its own rate, set in the admin dashboard and not in this page.
+                  </>
+                ) : (
+                  <>this mat is quoted by the shop after you ask, because no rate is set yet.</>
+                )}
               </p>
             )}
           </form>
@@ -190,8 +252,8 @@ export default async function CustomSizePage({
 
                 {quote.requiresManualQuote ? (
                   <p className="mt-5 rounded-md border border-sand bg-cream p-4 text-sm text-navy">
-                    The per-square-foot rate is not configured, so this price cannot be shown yet.
-                    No order can be placed at an unknown price.
+                    This mat does not have a custom-size rate yet, so no price is shown. Ask the
+                    shop for a quote; no order can be placed at an unknown price.
                   </p>
                 ) : (
                   <>
@@ -199,8 +261,9 @@ export default async function CustomSizePage({
                       {formatINR(quote.pricePaise)}
                     </p>
                     <p className="mt-2 text-sm text-ink-muted">
-                      Mat price only. Delivery is calculated from your pincode and shown before
-                      payment. This is the same calculation the shop uses when you order.
+                      Mat price only, for {selectedMat?.title ?? 'the selected mat'}. Delivery is
+                      calculated from your pincode and shown before payment. Custom sizes are
+                      confirmed with you before payment.
                     </p>
                   </>
                 )}
@@ -220,9 +283,10 @@ export default async function CustomSizePage({
               <CardBody>
                 <h2 className="text-lg font-semibold text-navy">How the price is calculated</h2>
                 <p className="mt-2 text-sm text-ink-muted">
-                  Multiply the area in square feet by the shop&apos;s current rate per square foot,
+                  Multiply the area in square feet by the selected mat&apos;s rate per square foot,
                   then round to the nearest rupee. Nothing is added silently: the quote shows the
-                  dimensions, the area and the rate.
+                  dimensions, the area and the mat. Each mat has its own rate, so a different mat
+                  can cost a different amount for the same size.
                 </p>
                 {examples.length > 0 && (
                   <div className="mt-5 overflow-x-auto">

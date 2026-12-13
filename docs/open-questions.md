@@ -10,15 +10,8 @@
 | B1 | Prices | Admin sets them in the dashboard | No price in code. Phase 2 seeds demo prices, all marked and replaceable; launch checklist forbids demo prices in production. |
 | B2 | Shipping | All India, with shipping costs | `shipping_zone` (fee, free threshold, ETA, COD) per zone, mapped by pincode; fee computed server-side only. |
 | B5 | GST | Not registered — don't include it at all | **No tax fields, no GSTIN, no tax line, no "tax invoice" wording.** Invoice PDF = "Invoice" / "Bill of Supply". See `docs/claims-policy.md` §3. |
-| C1 | UPI | `8526171877@okbizaxis`, payee "Thenmohi korai mats" | Stored in `store_setting` (not in code, not a secret). Screenshot + 12-digit UTR + admin verification. |
+| C1 | UPI | `8526171877@okbizaxis`, payee **"Thenmozhi Korai Mats"** (confirmed 13 Dec 2026) | Stored in `store_setting` (not in code, not a secret). Screenshot + 12-digit UTR + admin verification. |
 | — | Manufacturing claims | Don't mention factory-made or anything about production | Full copy ban on handmade / machine-made / factory-made / artisan. `docs/claims-policy.md`. |
-
-### One thing to confirm when convenient
-
-**UPI payee name.** You wrote "Thenmohi korai mats" but the brand is
-"THENMOZHI KORAI MATS". The name in the customer's UPI app comes from your
-bank/UPI registration; a mismatch is a real abandonment cause. Send the exact
-string your UPI app shows and I will store that. It does not block Phase 2.
 
 ## 2. Still needed before launch (not before Phase 2)
 
@@ -29,7 +22,7 @@ string your UPI app shows and I will store that. It does not block Phase 2.
 | D3 | Return window and conditions | 7 days, unused/unwashed, original packing; damage replaced with photo proof within 48 h |
 | D4 | Bulk minimum + discount slabs | 10+ mats; 5% at 10, 10% at 50, 15% at 100; quote in 1 business day |
 | B4 | COD ceiling | ₹5,000, per zone override possible |
-| B6 | Custom-size rate and maximum area | ₹450 per sq ft, 80 sq ft cap — these are demo values seeded in `store_setting`; confirm the real rate before launch. The custom-size page recalculates from whatever the admin saves. |
+| B6 | Custom-size maximum and rate | **Maximum 6 x 4 ft** (shorter side 122 cm, longer side 183 cm), confirmed 13 Dec 2026. The rate **varies per mat**, so it is stored in each product's admin metadata (`custom_size_rate_paise_per_sqft`); the demo rates are suggestions only and must be replaced before launch. If a mat has no rate, the page asks the customer to request a quote instead of inventing a price. |
 | — | Zone fees + free-shipping threshold | TN ₹0 over ₹1,499; South ₹99; rest ₹149; free over ₹1,999 (all editable in the dashboard) |
 | E1 | Analytics | Self-hosted Umami; GA4 + Meta Pixel wired but off until you enable them |
 | E2 | Tamil | `/ta` route and DB locale ready; no machine translation shipped |
@@ -49,5 +42,6 @@ B4: 3000
 ```
 
 Anything already answered does not need repeating. Everything above can wait
-until the phase that uses it; only the UPI payee spelling is worth fixing before
-Phase 4 goes live.
+until the phase that uses it. The UPI payee spelling and the custom-size maximum
+are now confirmed; the per-mat custom rates are still demo values until you set
+the real ones in the admin.

@@ -77,6 +77,8 @@ interface DemoProduct {
   colours: string[]
   /** Suggested retail price in whole rupees, per size. */
   prices: Record<SizeKey, number>
+  /** Suggested custom-size rate in paise per square foot. */
+  customSizeRatePaisePerSqFt: number
   description: string
 }
 
@@ -84,6 +86,7 @@ const DEMO_PRODUCTS: DemoProduct[] = [
   {
     title: 'Natural Weave Floor Mat',
     handle: 'natural-weave-floor-mat',
+    customSizeRatePaisePerSqFt: 45000,
     design: 'Plain weave',
     sizes: ['2x6', '3x6', '4x6'],
     colours: ['Natural', 'Coffee'],
@@ -94,6 +97,7 @@ const DEMO_PRODUCTS: DemoProduct[] = [
   {
     title: 'Maroon Border Floor Mat',
     handle: 'maroon-border-floor-mat',
+    customSizeRatePaisePerSqFt: 48000,
     design: 'Border stripe',
     sizes: ['3x6', '4x6', '6x6'],
     colours: ['Maroon border', 'Natural'],
@@ -104,6 +108,7 @@ const DEMO_PRODUCTS: DemoProduct[] = [
   {
     title: 'Olive Yoga Mat',
     handle: 'olive-yoga-mat',
+    customSizeRatePaisePerSqFt: 42000,
     design: 'Plain weave',
     sizes: ['2x6', '2.5x6'],
     colours: ['Olive', 'Natural'],
@@ -114,6 +119,7 @@ const DEMO_PRODUCTS: DemoProduct[] = [
   {
     title: 'Check Picnic Mat',
     handle: 'check-picnic-mat',
+    customSizeRatePaisePerSqFt: 46000,
     design: 'Check',
     sizes: ['4x6', '6x6'],
     colours: ['Multi-stripe', 'Indigo'],
@@ -124,6 +130,7 @@ const DEMO_PRODUCTS: DemoProduct[] = [
   {
     title: 'Diamond Living Room Mat',
     handle: 'diamond-living-room-mat',
+    customSizeRatePaisePerSqFt: 52000,
     design: 'Diamond',
     sizes: ['3x6', '4x6', '6x6'],
     colours: ['Natural', 'Coffee'],
@@ -134,6 +141,7 @@ const DEMO_PRODUCTS: DemoProduct[] = [
   {
     title: 'Coffee Runner Mat',
     handle: 'coffee-runner-mat',
+    customSizeRatePaisePerSqFt: 40000,
     design: 'Border stripe',
     sizes: ['2x6', '2.5x6'],
     colours: ['Coffee', 'Maroon border'],
@@ -337,6 +345,9 @@ export default async function seedDemoData({ container }: ExecArgs) {
     return {
       title: product.title,
       handle: product.handle,
+      metadata: {
+        custom_size_rate_paise_per_sqft: product.customSizeRatePaisePerSqFt,
+      },
       description: product.description,
       category_ids: [matsCategory.id],
       status: ProductStatus.PUBLISHED,

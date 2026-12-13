@@ -58,6 +58,22 @@ the server log says `MEDUSA_PUBLISHABLE_KEY is not set`. This key is publishable
 not a secret, but it still lives only in `.env` (gitignored) so it cannot drift
 between environments.
 
+### Custom-size rate (per mat)
+
+The custom-size price is **not one global rate**. Each product carries its own
+rate in Medusa's product metadata:
+
+```json
+{ "custom_size_rate_paise_per_sqft": 45000 }
+```
+
+The value is in **paise per square foot** (45000 = ₹450). The seed writes a demo
+rate per mat; replace it in the Medusa admin (product → Metadata) before launch.
+If a mat has no rate, the custom-size page offers a quote instead of showing an
+invented price. The global `store_setting.custom_size_rate_paise_per_sqft` is
+only a fallback/reference value and is not used to price a mat that has no
+metadata rate.
+
 ### Browser tests
 
 With Postgres, Redis, the backend and the storefront running:

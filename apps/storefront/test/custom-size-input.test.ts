@@ -32,7 +32,7 @@ describe('parseCustomSizeQuery', () => {
 
   it('rejects a length above the maximum', () => {
     expect(parseCustomSizeQuery({ width: '120', length: '900' }).error).toBe(
-      'Length must be at most 600 cm.',
+      'Length must be at most 183 cm.',
     )
   })
 

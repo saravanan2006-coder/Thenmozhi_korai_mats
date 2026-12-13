@@ -92,6 +92,7 @@ export const PRODUCT_FIELDS = [
   '*categories',
   '*variants',
   '*variants.options',
+  'metadata',
 ].join(',')
 
 export const CATALOGUE_REVALIDATE_SECONDS = 60
@@ -168,6 +169,8 @@ export async function getProductByHandle(handle: string): Promise<MedusaProduct 
 const publicSettingsSchema = z.object({
   settings: z.object({
     custom_size_rate_paise_per_sqft: z.number().int().nonnegative().nullable(),
+    custom_size_max_short_side_cm: z.number().int().positive().nullable(),
+    custom_size_max_long_side_cm: z.number().int().positive().nullable(),
     custom_size_max_area_sqft: z.number().int().positive().nullable(),
     cod_max_paise: z.number().int().nonnegative().nullable(),
     return_window_days: z.number().int().nonnegative().nullable(),

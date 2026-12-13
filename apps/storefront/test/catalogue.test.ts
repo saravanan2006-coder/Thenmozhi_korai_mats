@@ -6,6 +6,7 @@ import {
   filterProducts,
   medusaAmountToPaise,
   parseCatalogueFilters,
+  readCustomSizeRate,
   toProductView,
 } from '../src/lib/catalogue'
 import type { MedusaProduct } from '../src/lib/medusa-types'
@@ -197,6 +198,30 @@ describe('catalogueHref', () => {
       colour: 'Natural',
       page: 3,
     })
+  })
+})
+
+describe('readCustomSizeRate', () => {
+  it('accepts a positive integer paise rate from admin metadata', () => {
+    expect(readCustomSizeRate({ custom_size_rate_paise_per_sqft: 45000 })).toBe(45000)
+  })
+
+  it('accepts the same value if the admin saved it as a numeric string', () => {
+    expect(readCustomSizeRate({ custom_size_rate_paise_per_sqft: '45000' })).toBe(45000)
+  })
+
+  it('returns null for missing, zero, negative, fractional or non-numeric values', () => {
+    for (const metadata of [
+      null,
+      undefined,
+      {},
+      { custom_size_rate_paise_per_sqft: 0 },
+      { custom_size_rate_paise_per_sqft: -1 },
+      { custom_size_rate_paise_per_sqft: 450.5 },
+      { custom_size_rate_paise_per_sqft: 'not a number' },
+    ]) {
+      expect(readCustomSizeRate(metadata)).toBeNull()
+    }
   })
 })
 

@@ -26,7 +26,7 @@ describe('quoteCustomSize', () => {
   })
 
   it('rounds to a whole rupee so the customer never sees stray paise', () => {
-    const quote = quoteCustomSize({ widthCm: 100, lengthCm: 200, ratePaisePerSqFt: 33333 })
+    const quote = quoteCustomSize({ widthCm: 100, lengthCm: 180, ratePaisePerSqFt: 33333 })
     expect(quote.pricePaise % 100).toBe(0)
   })
 
@@ -45,14 +45,36 @@ describe('quoteCustomSize', () => {
     ).toThrow(/length/)
   })
 
-  it('rejects an implausibly large area', () => {
+  it('accepts the owner maximum of 6 x 4 ft in either orientation', () => {
+    for (const [widthCm, lengthCm] of [
+      [122, 183],
+      [183, 122],
+    ] as const) {
+      const quote = quoteCustomSize({ widthCm, lengthCm, ratePaisePerSqFt: RATE })
+      expect(quote.requiresManualQuote).toBe(false)
+      expect(quote.pricePaise).toBeGreaterThan(0)
+    }
+  })
+
+  it('rejects anything larger than 6 x 4 ft', () => {
+    // 183 x 183 is inside the per-field bounds but its shorter side is 6 ft.
+    expect(() => quoteCustomSize({ widthCm: 183, lengthCm: 183, ratePaisePerSqFt: RATE })).toThrow(
+      /shorter side.*122 cm/i,
+    )
+    expect(() => quoteCustomSize({ widthCm: 130, lengthCm: 180, ratePaisePerSqFt: RATE })).toThrow(
+      /shorter side.*122 cm/i,
+    )
+  })
+
+  it('rejects an implausibly large area even when the dimensions look valid', () => {
     expect(() =>
       quoteCustomSize({
-        widthCm: DEFAULT_CUSTOM_SIZE_LIMITS.maxWidthCm,
-        lengthCm: DEFAULT_CUSTOM_SIZE_LIMITS.maxLengthCm,
+        widthCm: 122,
+        lengthCm: 183,
         ratePaisePerSqFt: RATE,
+        limits: { ...DEFAULT_CUSTOM_SIZE_LIMITS, maxAreaSqFt: 20 },
       }),
-    ).toThrow(/too large/)
+    ).toThrow(/stop at 20 sq ft/)
   })
 
   it('rejects non-numeric input', () => {

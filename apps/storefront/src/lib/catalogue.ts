@@ -37,6 +37,15 @@ export interface ProductView {
   variants: VariantView[]
   minPricePaise: number | null
   maxPricePaise: number | null
+  /** Per-mat rate from the admin; null means "ask for a custom quote". */
+  customSizeRatePaisePerSqFt: number | null
+}
+
+/** Read an admin metadata number without trusting its type or range. */
+export function readCustomSizeRate(metadata: Record<string, unknown> | null | undefined): number | null {
+  const raw = metadata?.custom_size_rate_paise_per_sqft
+  const value = typeof raw === 'string' ? Number(raw) : raw
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : null
 }
 
 export function medusaAmountToPaise(amount: number): number {
@@ -115,6 +124,7 @@ export function toProductView(product: MedusaProduct): ProductView {
     variants,
     minPricePaise: min,
     maxPricePaise: max,
+    customSizeRatePaisePerSqFt: readCustomSizeRate(product.metadata),
   }
 }
 

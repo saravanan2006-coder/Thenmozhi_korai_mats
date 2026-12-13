@@ -19,6 +19,8 @@ import { ContainerRegistrationKeys } from '@medusajs/framework/utils'
 
 export const PUBLIC_SETTING_KEYS = [
   'custom_size_rate_paise_per_sqft',
+  'custom_size_max_short_side_cm',
+  'custom_size_max_long_side_cm',
   'custom_size_max_area_sqft',
   'cod_max_paise',
   'return_window_days',
@@ -28,6 +30,8 @@ export type PublicSettingKey = (typeof PUBLIC_SETTING_KEYS)[number]
 
 export interface PublicSettings {
   custom_size_rate_paise_per_sqft: number | null
+  custom_size_max_short_side_cm: number | null
+  custom_size_max_long_side_cm: number | null
   custom_size_max_area_sqft: number | null
   cod_max_paise: number | null
   return_window_days: number | null
@@ -35,6 +39,8 @@ export interface PublicSettings {
 
 const EMPTY_SETTINGS: PublicSettings = {
   custom_size_rate_paise_per_sqft: null,
+  custom_size_max_short_side_cm: null,
+  custom_size_max_long_side_cm: null,
   custom_size_max_area_sqft: null,
   cod_max_paise: null,
   return_window_days: null,
@@ -70,6 +76,10 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
     if (!PUBLIC_SETTING_KEYS.includes(row.key)) continue
     if (row.key === 'custom_size_rate_paise_per_sqft') {
       settings.custom_size_rate_paise_per_sqft = asPositiveInteger(asJson(row.value))
+    } else if (row.key === 'custom_size_max_short_side_cm') {
+      settings.custom_size_max_short_side_cm = asPositiveInteger(asJson(row.value))
+    } else if (row.key === 'custom_size_max_long_side_cm') {
+      settings.custom_size_max_long_side_cm = asPositiveInteger(asJson(row.value))
     } else if (row.key === 'custom_size_max_area_sqft') {
       settings.custom_size_max_area_sqft = asPositiveInteger(asJson(row.value))
     } else if (row.key === 'cod_max_paise') {

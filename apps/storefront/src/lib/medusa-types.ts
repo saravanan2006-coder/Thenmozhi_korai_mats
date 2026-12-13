@@ -39,6 +39,8 @@ export interface MedusaProduct {
   images?: MedusaProductImage[] | null
   categories?: { id: string; name: string; handle: string }[] | null
   variants?: MedusaVariant[] | null
+  /** Admin-editable product metadata, e.g. this mat's custom-size rate. */
+  metadata?: Record<string, unknown> | null
 }
 
 export interface MedusaProductList {

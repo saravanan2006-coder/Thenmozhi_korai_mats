@@ -1,10 +1,11 @@
 /**
  * Custom-size pricing.
  *
- * A custom mat is priced from a rate the admin sets per square foot, plus the
- * admin's rounding rule. Nothing here is guessed: the rate comes from
- * `store_setting.custom_size_rate_paise_per_sqft` and may be changed without a
- * deploy. The server computes the final price; the browser only previews it.
+ * A custom mat is priced from a rate the admin sets per square foot for that
+ * mat, plus the admin's rounding rule. Nothing here is guessed: the rate comes
+ * from the product's admin metadata and may be changed without a deploy. The
+ * server computes the final price; the browser only previews it. If a mat has
+ * no rate, `requiresManualQuote` is true and no price is invented.
  *
  * Square feet from centimetres:
  *   area_sqft = (width_cm / 30.48) * (length_cm / 30.48)
@@ -20,16 +21,33 @@ export interface CustomSizeLimits {
   maxWidthCm: number
   minLengthCm: number
   maxLengthCm: number
+  /** The shorter side may not exceed this (4 ft = 122 cm by default). */
+  maxShortSideCm: number
+  /** The longer side may not exceed this (6 ft = 183 cm by default). */
+  maxLongSideCm: number
+  /** The longer side may not be shorter than this. */
+  minLongSideCm: number
   /** Largest area we will quote, in square feet. Guards typos like 900x900. */
   maxAreaSqFt: number
 }
 
+/**
+ * The owner's answer for B6: custom sizes stop at 6 x 4 ft. The dimensions
+ * are checked as a short side and a long side, so 122 x 183 cm and 183 x 122 cm
+ * are both accepted while a 183 x 183 cm mat is not.
+ */
 export const DEFAULT_CUSTOM_SIZE_LIMITS: CustomSizeLimits = {
   minWidthCm: 40,
-  maxWidthCm: 300,
-  minLengthCm: 60,
-  maxLengthCm: 600,
-  maxAreaSqFt: 80,
+  maxWidthCm: 183,
+  minLengthCm: 40,
+  maxLengthCm: 183,
+  maxShortSideCm: 122,
+  maxLongSideCm: 183,
+  minLongSideCm: 60,
+  // The dimension caps are authoritative (6 x 4 ft). This is a typo guard
+  // with a little slack for the nominal centimetre labels (122 x 183 cm is
+  // 24.03 sq ft, not exactly 24).
+  maxAreaSqFt: 25,
 }
 
 const CM_PER_FOOT = 30.48
@@ -76,9 +94,29 @@ export function quoteCustomSize(input: CustomSizeQuoteInput): CustomSizeQuote {
     throw new Error(`length must be between ${limits.minLengthCm} and ${limits.maxLengthCm} cm`)
   }
 
+  // Orientation must not matter: a 4 x 6 ft mat is the same mat as 6 x 4 ft.
+  const shortSideCm = Math.min(widthCm, lengthCm)
+  const longSideCm = Math.max(widthCm, lengthCm)
+
+  if (longSideCm < limits.minLongSideCm) {
+    throw new Error(`The longer side must be at least ${limits.minLongSideCm} cm.`)
+  }
+  if (shortSideCm > limits.maxShortSideCm) {
+    throw new Error(
+      `The shorter side must be at most ${limits.maxShortSideCm} cm (${Math.floor(limits.maxShortSideCm / CM_PER_FOOT)} ft).`,
+    )
+  }
+  if (longSideCm > limits.maxLongSideCm) {
+    throw new Error(
+      `The longer side must be at most ${limits.maxLongSideCm} cm (${Math.floor(limits.maxLongSideCm / CM_PER_FOOT)} ft).`,
+    )
+  }
+
   const area = areaSqFt(widthCm, lengthCm)
   if (area > limits.maxAreaSqFt) {
-    throw new Error(`custom size is too large: ${area.toFixed(1)} sq ft`)
+    throw new Error(
+      `The area is ${area.toFixed(1)} sq ft; custom sizes stop at ${limits.maxAreaSqFt} sq ft.`,
+    )
   }
 
   if (!Number.isSafeInteger(input.ratePaisePerSqFt) || input.ratePaisePerSqFt <= 0) {

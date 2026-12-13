@@ -181,3 +181,20 @@ Recorded from this delivery:
 **Do not start Phase 4 until this table is signed.** Phase 4 attaches money and
 inventory to these pages; the catalogue, price authority and CSP must be settled
 first.
+
+## 9. Addendum — approved answers (13 Dec 2026)
+
+Phase 3 was approved with two answers that change data, not the security
+properties proven above:
+
+- **UPI payee:** the exact name is **"Thenmozhi Korai Mats"**. The seed and the
+  local `store_setting` row now hold that string; the earlier "Thenmohi" note is
+  closed.
+- **Custom sizes:** the maximum is **6 x 4 ft** (shorter side 122 cm, longer side
+  183 cm), checked in either orientation. The maximum-area setting is now 25 sq
+  ft as a typo guard, with the dimension caps authoritative.
+- **Custom-size rate:** the amount **varies per mat**, so it is now read from
+  each product's admin metadata (`custom_size_rate_paise_per_sqft`) and the
+  calculator asks the customer to choose a mat. A mat without a rate returns
+  "ask for a quote"; no price is invented. The seeded rates are demo values and
+  are listed in `docs/open-questions.md` (B6).

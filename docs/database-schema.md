@@ -277,10 +277,11 @@ Medusa connects as, giving a false sense of safety.
 | Shipping | **All India**, fee per `shipping_zone` the admin edits; COD/ETA also per zone |
 | Tax | **None.** Not GST-registered: no rate fields, no GSTIN, no tax line, no "tax invoice" wording |
 | Invoices | Plain invoice / bill of supply, sequential number, `subtotal + shipping − discount = total` |
-| UPI | `store_setting.upi_vpa` = `8526171877@okbizaxis`; payee name stored as you gave it (see note below) |
+| UPI | `store_setting.upi_vpa` = `8526171877@okbizaxis`; payee name **"Thenmozhi Korai Mats"** (confirmed 13 Dec 2026) |
 | Product photos | Labelled placeholder slots until real photography exists |
 
-**Note on the UPI payee name:** you wrote "Thenmohi korai mats" but the brand is
-"THENMOZHI KORAI MATS". The name customers see in their UPI app comes from your
-bank/UPI registration, and a mismatch makes people abandon the payment. Please
-confirm the exact registered name; I will store whatever your UPI app shows.
+**Custom-size limits:** the owner confirmed a maximum of **6 x 4 ft** (shorter
+side 122 cm, longer side 183 cm). The custom-size page checks the shorter and
+longer sides, so either measurement order is accepted. Each mat's rate is stored
+in its Medusa product metadata (`custom_size_rate_paise_per_sqft`); there is no
+single global custom-size price. A mat with no rate is quoted by hand.
