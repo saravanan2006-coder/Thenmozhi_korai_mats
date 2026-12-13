@@ -47,7 +47,7 @@ importers:
         version: 2.23.2(@medusajs/cli@2.23.2(@types/node@20.19.43))(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@5.4.21(@types/node@20.19.43)(lightningcss@1.33.0))(zod@3.25.76)
       '@medusajs/medusa':
         specifier: 2.23.2
-        version: 2.23.2(gn4k42byebqwkjcsfsfdaf4lku)
+        version: 2.23.2(sus2owd56lq67nblj3f3mynzou)
       zod:
         specifier: ^3.24.1
         version: 3.25.76
@@ -132,8 +132,8 @@ importers:
   database:
     devDependencies:
       pg:
-        specifier: 8.13.1
-        version: 8.13.1
+        specifier: 8.23.1
+        version: 8.23.1
 
   packages/config: {}
 
@@ -2112,11 +2112,11 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
-  '@posthog/core@1.72.1':
-    resolution: {integrity: sha512-eV+sJHSLFx5d23e/BdQfhSpqK0HDLbAE85eYB9zsE9fXI2wcZFaU+mArOD4KAPWm47stEWT+HiJlHo0Z9whvJA==}
+  '@posthog/core@1.73.1':
+    resolution: {integrity: sha512-H2R8nVswSH2SJtWgKKcrbM8uCxTSd5TazfFeydvP2FhEqCUquB0eJ/YJRFvPFi9K3YRiRPvxuUBA+i3A+2xICg==}
 
-  '@posthog/types@1.428.1':
-    resolution: {integrity: sha512-Aq35UVDX/fUIlsfIYtau18Rn10ZCcNy9fEwkED6GfsvCjYn+VGE1EtXj/qZN+3RmBkltBxRAzNw2XTXgxuXD7Q==}
+  '@posthog/types@1.428.2':
+    resolution: {integrity: sha512-Kq5nLcQ6BZIaDms7hvKYBePVopuCaivYCVu0OWxjRetjav0jjoiYGLMJkRYd5rNDnmYhEoeQ3GWdVdK9z3u0pw==}
 
   '@protobufjs/aspromise@1.1.2':
     resolution: {integrity: sha512-j+gKExEuLmKwvz3OgROXtrJ2UG2x8Ch2YZUxahh+s1F2HZ+wAceUNLkvy6zKCPVRkU++ZWQrdxsUeQXmcg4uoQ==}
@@ -5526,15 +5526,6 @@ packages:
     resolution: {integrity: sha512-qTAAlrEsl8s4OiEQY69wDvcMIdQN6wdz5ojQiOy6YRMuynxenON0O5oCpJI6lshc6scgAY8qvJ2On/p+CXY0GA==}
     engines: {node: '>=4'}
 
-  pg@8.13.1:
-    resolution: {integrity: sha512-OUir1A0rPNZlX//c7ksiu7crsGZTKSOXJPgtNiHGIlC9H0lO+NC6ZDYksSgBYY/thSWhnSRBv8w1lieNNGATNQ==}
-    engines: {node: '>= 8.0.0'}
-    peerDependencies:
-      pg-native: '>=3.0.1'
-    peerDependenciesMeta:
-      pg-native:
-        optional: true
-
   pg@8.20.0:
     resolution: {integrity: sha512-ldhMxz2r8fl/6QkXnBD3CR9/xg694oT6DZQ2s6c/RI28OjtSOpxnPrUCGOBJ46RCUxcWdx3p6kw/xnDHjKvaRA==}
     engines: {node: '>= 16.0.0'}
@@ -5555,9 +5546,6 @@ packages:
 
   pgpass@1.0.5:
     resolution: {integrity: sha512-FdW9r/jQZhSeohs1Z3sI1yxFQNFvMcnmfuj4WBMUTxOrAyLMaTcE1aAMBiTlbMNaXvBCQuVi0R7hd8udDSP7ug==}
-
-  pgpass@1.0.6:
-    resolution: {integrity: sha512-lqIfH7bdgsxHAY/ZnUOwm+aCFKrsHBDhSFuk9O0B9uCqJAIkrKTo/+LQqLPLUS4e04+jCmQVikxE3QipH5chPw==}
 
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
@@ -8094,10 +8082,10 @@ snapshots:
     dependencies:
       '@medusajs/framework': 2.23.2(@medusajs/cli@2.23.2(@types/node@20.19.43))(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@5.4.21(@types/node@20.19.43)(lightningcss@1.33.0))(zod@3.25.76)
 
-  '@medusajs/event-bus-redis@2.23.2(@medusajs/framework@2.23.2(@medusajs/cli@2.23.2(@types/node@20.19.43))(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@5.4.21(@types/node@20.19.43)(lightningcss@1.33.0))(zod@3.25.76))(pg@8.23.1)(redis@6.4.0(@opentelemetry/api@1.10.0))':
+  '@medusajs/event-bus-redis@2.23.2(@medusajs/framework@2.23.2(@medusajs/cli@2.23.2(@types/node@20.19.43))(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@5.4.21(@types/node@20.19.43)(lightningcss@1.33.0))(zod@3.25.76))(pg@8.20.0)(redis@6.4.0(@opentelemetry/api@1.10.0))':
     dependencies:
       '@medusajs/framework': 2.23.2(@medusajs/cli@2.23.2(@types/node@20.19.43))(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@5.4.21(@types/node@20.19.43)(lightningcss@1.33.0))(zod@3.25.76)
-      bullmq: 6.7.6(ioredis@6.1.1)(pg@8.23.1)(redis@6.4.0(@opentelemetry/api@1.10.0))
+      bullmq: 6.7.6(ioredis@6.1.1)(pg@8.20.0)(redis@6.4.0(@opentelemetry/api@1.10.0))
       ioredis: 6.1.1
     transitivePeerDependencies:
       - bullmq-otel
@@ -8213,7 +8201,7 @@ snapshots:
     dependencies:
       '@medusajs/framework': 2.23.2(@medusajs/cli@2.23.2(@types/node@20.19.43))(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@5.4.21(@types/node@20.19.43)(lightningcss@1.33.0))(zod@3.25.76)
 
-  '@medusajs/medusa@2.23.2(gn4k42byebqwkjcsfsfdaf4lku)':
+  '@medusajs/medusa@2.23.2(sus2owd56lq67nblj3f3mynzou)':
     dependencies:
       '@inquirer/checkbox': 5.3.2(@types/node@20.19.43)
       '@inquirer/confirm': 6.4.2(@types/node@20.19.43)
@@ -8241,7 +8229,7 @@ snapshots:
       '@medusajs/customer': 2.23.2(@medusajs/framework@2.23.2(@medusajs/cli@2.23.2(@types/node@20.19.43))(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@5.4.21(@types/node@20.19.43)(lightningcss@1.33.0))(zod@3.25.76))
       '@medusajs/draft-order': 2.23.2(@medusajs/admin-sdk@2.23.2)(@medusajs/cli@2.23.2(@types/node@20.19.43))(@medusajs/dashboard@2.23.2(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv@8.13.0)(typescript@5.9.3))(@medusajs/framework@2.23.2(@medusajs/cli@2.23.2(@types/node@20.19.43))(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@5.4.21(@types/node@20.19.43)(lightningcss@1.33.0))(zod@3.25.76))(@medusajs/icons@2.23.2(react@19.3.1))(@medusajs/ui@4.3.2(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@5.9.3))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(ajv@8.13.0)(react-dom@19.3.1(react@19.3.1))(react-router-dom@7.18.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@medusajs/event-bus-local': 2.23.2(@medusajs/framework@2.23.2(@medusajs/cli@2.23.2(@types/node@20.19.43))(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@5.4.21(@types/node@20.19.43)(lightningcss@1.33.0))(zod@3.25.76))
-      '@medusajs/event-bus-redis': 2.23.2(@medusajs/framework@2.23.2(@medusajs/cli@2.23.2(@types/node@20.19.43))(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@5.4.21(@types/node@20.19.43)(lightningcss@1.33.0))(zod@3.25.76))(pg@8.23.1)(redis@6.4.0(@opentelemetry/api@1.10.0))
+      '@medusajs/event-bus-redis': 2.23.2(@medusajs/framework@2.23.2(@medusajs/cli@2.23.2(@types/node@20.19.43))(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@5.4.21(@types/node@20.19.43)(lightningcss@1.33.0))(zod@3.25.76))(pg@8.20.0)(redis@6.4.0(@opentelemetry/api@1.10.0))
       '@medusajs/file': 2.23.2(@medusajs/framework@2.23.2(@medusajs/cli@2.23.2(@types/node@20.19.43))(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@5.4.21(@types/node@20.19.43)(lightningcss@1.33.0))(zod@3.25.76))
       '@medusajs/file-local': 2.23.2(@medusajs/framework@2.23.2(@medusajs/cli@2.23.2(@types/node@20.19.43))(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@5.4.21(@types/node@20.19.43)(lightningcss@1.33.0))(zod@3.25.76))
       '@medusajs/file-s3': 2.23.2(@medusajs/framework@2.23.2(@medusajs/cli@2.23.2(@types/node@20.19.43))(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@5.4.21(@types/node@20.19.43)(lightningcss@1.33.0))(zod@3.25.76))
@@ -8277,7 +8265,7 @@ snapshots:
       '@medusajs/translation': 2.23.2(@medusajs/framework@2.23.2(@medusajs/cli@2.23.2(@types/node@20.19.43))(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@5.4.21(@types/node@20.19.43)(lightningcss@1.33.0))(zod@3.25.76))
       '@medusajs/user': 2.23.2(@medusajs/framework@2.23.2(@medusajs/cli@2.23.2(@types/node@20.19.43))(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@5.4.21(@types/node@20.19.43)(lightningcss@1.33.0))(zod@3.25.76))
       '@medusajs/workflow-engine-inmemory': 2.23.2(@medusajs/framework@2.23.2(@medusajs/cli@2.23.2(@types/node@20.19.43))(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@5.4.21(@types/node@20.19.43)(lightningcss@1.33.0))(zod@3.25.76))
-      '@medusajs/workflow-engine-redis': 2.23.2(@medusajs/framework@2.23.2(@medusajs/cli@2.23.2(@types/node@20.19.43))(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@5.4.21(@types/node@20.19.43)(lightningcss@1.33.0))(zod@3.25.76))(pg@8.23.1)(redis@6.4.0(@opentelemetry/api@1.10.0))
+      '@medusajs/workflow-engine-redis': 2.23.2(@medusajs/framework@2.23.2(@medusajs/cli@2.23.2(@types/node@20.19.43))(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@5.4.21(@types/node@20.19.43)(lightningcss@1.33.0))(zod@3.25.76))(pg@8.20.0)(redis@6.4.0(@opentelemetry/api@1.10.0))
       boxen: 9.0.0
       chokidar: 6.0.0
       compression: 1.8.2
@@ -8600,10 +8588,10 @@ snapshots:
       cron-parser: 5.10.7
       ulid: 3.0.2
 
-  '@medusajs/workflow-engine-redis@2.23.2(@medusajs/framework@2.23.2(@medusajs/cli@2.23.2(@types/node@20.19.43))(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@5.4.21(@types/node@20.19.43)(lightningcss@1.33.0))(zod@3.25.76))(pg@8.23.1)(redis@6.4.0(@opentelemetry/api@1.10.0))':
+  '@medusajs/workflow-engine-redis@2.23.2(@medusajs/framework@2.23.2(@medusajs/cli@2.23.2(@types/node@20.19.43))(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@5.4.21(@types/node@20.19.43)(lightningcss@1.33.0))(zod@3.25.76))(pg@8.20.0)(redis@6.4.0(@opentelemetry/api@1.10.0))':
     dependencies:
       '@medusajs/framework': 2.23.2(@medusajs/cli@2.23.2(@types/node@20.19.43))(@opentelemetry/api@1.10.0)(@types/node@20.19.43)(vite@5.4.21(@types/node@20.19.43)(lightningcss@1.33.0))(zod@3.25.76)
-      bullmq: 6.7.6(ioredis@6.1.1)(pg@8.23.1)(redis@6.4.0(@opentelemetry/api@1.10.0))
+      bullmq: 6.7.6(ioredis@6.1.1)(pg@8.20.0)(redis@6.4.0(@opentelemetry/api@1.10.0))
       ioredis: 6.1.1
       ulid: 3.0.2
     transitivePeerDependencies:
@@ -9045,11 +9033,11 @@ snapshots:
     dependencies:
       playwright: 1.65.2
 
-  '@posthog/core@1.72.1':
+  '@posthog/core@1.73.1':
     dependencies:
-      '@posthog/types': 1.428.1
+      '@posthog/types': 1.428.2
 
-  '@posthog/types@1.428.1': {}
+  '@posthog/types@1.428.2': {}
 
   '@protobufjs/aspromise@1.1.2': {}
 
@@ -10773,7 +10761,7 @@ snapshots:
       base64-js: 1.5.1
       ieee754: 1.2.1
 
-  bullmq@6.7.6(ioredis@6.1.1)(pg@8.23.1)(redis@6.4.0(@opentelemetry/api@1.10.0)):
+  bullmq@6.7.6(ioredis@6.1.1)(pg@8.20.0)(redis@6.4.0(@opentelemetry/api@1.10.0)):
     dependencies:
       cron-parser: 5.10.4
       msgpackr: 2.1.4
@@ -10782,7 +10770,7 @@ snapshots:
       tslib: 2.9.1
     optionalDependencies:
       ioredis: 6.1.1
-      pg: 8.23.1
+      pg: 8.20.0
       redis: 6.4.0(@opentelemetry/api@1.10.0)
 
   busboy@1.6.0:
@@ -12325,10 +12313,6 @@ snapshots:
 
   pg-int8@1.0.1: {}
 
-  pg-pool@3.14.0(pg@8.13.1):
-    dependencies:
-      pg: 8.13.1
-
   pg-pool@3.14.0(pg@8.20.0):
     dependencies:
       pg: 8.20.0
@@ -12346,16 +12330,6 @@ snapshots:
       postgres-bytea: 1.0.1
       postgres-date: 1.0.7
       postgres-interval: 1.2.0
-
-  pg@8.13.1:
-    dependencies:
-      pg-connection-string: 2.14.1
-      pg-pool: 3.14.0(pg@8.13.1)
-      pg-protocol: 1.16.1
-      pg-types: 2.2.0
-      pgpass: 1.0.6
-    optionalDependencies:
-      pg-cloudflare: 1.4.1
 
   pg@8.20.0:
     dependencies:
@@ -12380,8 +12354,6 @@ snapshots:
   pgpass@1.0.5:
     dependencies:
       split2: 4.2.0
-
-  pgpass@1.0.6: {}
 
   picocolors@1.1.1: {}
 
@@ -12431,7 +12403,7 @@ snapshots:
 
   posthog-node@5.74.0(@opentelemetry/api@1.10.0):
     dependencies:
-      '@posthog/core': 1.72.1
+      '@posthog/core': 1.73.1
     optionalDependencies:
       '@opentelemetry/api': 1.10.0
 
