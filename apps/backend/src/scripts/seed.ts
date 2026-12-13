@@ -253,6 +253,13 @@ export default async function seedDemoData({ container }: ExecArgs) {
     [Modules.FULFILLMENT]: { fulfillment_provider_id: 'manual_manual' },
   })
 
+  // The calculated provider must also be linked to the warehouse, or Medusa
+  // will not offer its shipping option for this location.
+  await link.create({
+    [Modules.STOCK_LOCATION]: { stock_location_id: stockLocation.id },
+    [Modules.FULFILLMENT]: { fulfillment_provider_id: 'tkm-shipping_tkm-shipping' },
+  })
+
   let [shippingProfile] = await fulfillmentModuleService.listShippingProfiles({ type: 'default' })
   if (!shippingProfile) {
     const { result } = await createShippingProfilesWorkflow(container).run({
@@ -277,19 +284,22 @@ export default async function seedDemoData({ container }: ExecArgs) {
     [Modules.FULFILLMENT]: { fulfillment_set_id: fulfillmentSet.id },
   })
 
-  // One delivery option. The real fee depends on the pincode zone, so it is
-  // computed by our own checkout workflow from shipping_zone in Phase 4 and
-  // must never be trusted from the browser. 0 here means "not priced by Medusa".
+  // One calculated delivery option. The fee comes from shipping_zone through
+  // our `tkm-shipping` provider, so the browser cannot send it and the price
+  // cannot drift from the table the owner edits. There is no flat price here.
   await createShippingOptionsWorkflow(container).run({
     input: [
       {
         name: 'Standard delivery',
-        price_type: 'flat',
-        provider_id: 'manual_manual',
+        price_type: 'calculated',
+        provider_id: 'tkm-shipping_tkm-shipping',
         service_zone_id: fulfillmentSet.service_zones[0].id,
         shipping_profile_id: shippingProfile.id,
-        type: { label: 'Standard', description: 'Delivered across India.', code: 'standard' },
-        prices: [{ currency_code: 'inr', amount: 0 }],
+        type: {
+          label: 'Standard',
+          description: 'Delivered across India. The fee depends on your pincode zone.',
+          code: 'standard',
+        },
         rules: [
           { attribute: 'enabled_in_store', value: 'true', operator: 'eq' },
           { attribute: 'is_return', value: 'false', operator: 'eq' },

@@ -23,9 +23,24 @@ export class MedusaError extends Error {
     message: string,
     readonly status: number,
     readonly requestId: string | null,
+    /** The backend's safe, user-facing error sentence, when it sent one. */
+    readonly detail: string | null = null,
   ) {
     super(message)
     this.name = 'MedusaError'
+  }
+}
+
+/** Read `{ error }` or `{ message }` from a failed response without trusting it. */
+async function safeErrorDetail(response: Response): Promise<string | null> {
+  try {
+    const text = await response.text()
+    if (!text || text.length > 2_000) return null
+    const parsed = JSON.parse(text) as { error?: unknown; message?: unknown }
+    const value = parsed.error ?? parsed.message
+    return typeof value === 'string' && value.length > 0 && value.length <= 500 ? value : null
+  } catch {
+    return null
   }
 }
 
@@ -71,6 +86,7 @@ export async function medusaFetch<T>(
       `Medusa request failed: ${init.method ?? 'GET'} ${path}`,
       response.status,
       response.headers.get('x-request-id'),
+      await safeErrorDetail(response),
     )
   }
 

@@ -3,20 +3,23 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { ReactElement } from 'react'
 import { BRAND, formatINR } from '@tkm/shared'
+import { addCatalogueToCartAction } from '@/app/cart/actions'
 import { Breadcrumbs } from '@/components/breadcrumbs'
 import { JsonLd } from '@/components/json-ld'
 import { Price, PriceRange } from '@/components/price'
 import { ProductImage, isPlaceholderImage } from '@/components/product-image'
 import { Badge } from '@/components/ui/badge'
-import { ButtonLink } from '@/components/ui/button'
+import { Button, ButtonLink } from '@/components/ui/button'
 import { Card, CardBody } from '@/components/ui/card'
 import { SITE_COPY } from '@/content/site'
 import { toProductView, type ProductView } from '@/lib/catalogue'
+import { getCsrfToken } from '@/lib/cart-session'
 import { publicEnv } from '@/lib/env'
 import { getProductByHandle } from '@/lib/medusa'
 
 interface PageProps {
   params: Promise<{ handle: string }>
+  searchParams?: Promise<Record<string, string | string[] | undefined>>
 }
 
 async function loadProduct(handle: string): Promise<{
@@ -54,8 +57,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
 }
 
-export default async function ProductPage({ params }: PageProps): Promise<ReactElement> {
+export default async function ProductPage({ params, searchParams }: PageProps): Promise<ReactElement> {
   const { handle } = await params
+  const params2 = (await searchParams) ?? {}
+  const cartError = typeof params2.cartError === 'string' ? params2.cartError : null
   const { product, unavailable } = await loadProduct(handle)
 
   if (unavailable) {
@@ -83,6 +88,7 @@ export default async function ProductPage({ params }: PageProps): Promise<ReactE
 
   const pricedVariants = product.variants.filter((variant) => variant.pricePaise !== null)
   const careNotes = SITE_COPY.careNote
+  const csrfToken = await getCsrfToken()
 
   const structuredData: Record<string, unknown> | null =
     product.minPricePaise === null
@@ -201,6 +207,55 @@ export default async function ProductPage({ params }: PageProps): Promise<ReactE
               </p>
             )}
           </section>
+
+          {pricedVariants.length > 0 && (
+            <form action={addCatalogueToCartAction} className="mt-8 rounded-card border border-sand bg-cream p-5">
+              <input type="hidden" name="csrf" value={csrfToken} />
+              <input type="hidden" name="returnTo" value={`/shop/${product.handle}`} />
+              <h2 className="text-lg font-semibold text-navy">Choose your mat</h2>
+
+              {cartError && (
+                <p role="alert" className="mt-3 rounded-md border border-orange-ink/40 bg-white p-3 text-sm font-semibold text-orange-ink">
+                  {cartError}
+                </p>
+              )}
+
+              <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_auto]">
+                <div>
+                  <label htmlFor="variantId" className="block text-sm font-semibold text-navy">
+                    Size and colour
+                  </label>
+                  <select id="variantId" name="variantId" required className="mt-1.5 block w-full rounded-md border border-navy/25 bg-white px-3 py-2.5 text-navy focus:border-navy">
+                    {pricedVariants.map((variant) => (
+                      <option key={variant.id} value={variant.id}>
+                        {variant.size}
+                        {variant.colour ? ` / ${variant.colour}` : ''} — {formatINR(variant.pricePaise ?? 0)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="quantity" className="block text-sm font-semibold text-navy">
+                    Quantity
+                  </label>
+                  <select id="quantity" name="quantity" defaultValue={1} className="mt-1.5 block w-full rounded-md border border-navy/25 bg-white px-3 py-2.5 text-navy focus:border-navy sm:w-24">
+                    {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((quantity) => (
+                      <option key={quantity} value={quantity}>
+                        {quantity}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="mt-4">
+                <Button type="submit">Add to cart</Button>
+              </div>
+              <p className="mt-2 text-xs text-ink-muted">
+                Delivery is calculated from your pincode before you pay.
+              </p>
+            </form>
+          )}
 
           <div className="mt-8 flex flex-wrap gap-3">
             <ButtonLink href="/custom-size">Price a custom size</ButtonLink>

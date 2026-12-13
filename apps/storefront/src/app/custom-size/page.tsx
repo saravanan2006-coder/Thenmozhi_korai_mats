@@ -9,10 +9,12 @@ import {
   quoteCustomSize,
   type CustomSizeQuote,
 } from '@tkm/shared'
+import { addCustomToCartAction } from '@/app/cart/actions'
 import { Button, ButtonLink } from '@/components/ui/button'
 import { Card, CardBody } from '@/components/ui/card'
 import { errorTextClasses, inputClasses, labelClasses, helpClasses } from '@/components/ui/field'
 import { SITE_COPY } from '@/content/site'
+import { getCsrfToken } from '@/lib/cart-session'
 import { parseCustomSizeQuery } from '@/lib/custom-size-input'
 import { toProductView, type ProductView } from '@/lib/catalogue'
 import { getPublicSettings, listProducts, type PublicSettings } from '@/lib/medusa'
@@ -31,6 +33,8 @@ export default async function CustomSizePage({
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }): Promise<ReactElement> {
   const params = await searchParams
+  const cartError = typeof params.cartError === 'string' ? params.cartError : null
+  const csrfToken = await getCsrfToken()
 
   let settings: PublicSettings | null = null
   let settingsUnavailable = false
@@ -265,6 +269,50 @@ export default async function CustomSizePage({
                       calculated from your pincode and shown before payment. Custom sizes are
                       confirmed with you before payment.
                     </p>
+
+                    {cartError && (
+                      <p role="alert" className={`mt-4 rounded-md border border-orange-ink/40 bg-white p-3 text-sm font-semibold text-orange-ink`}>
+                        {cartError}
+                      </p>
+                    )}
+
+                    {selectedMat && (
+                      <form action={addCustomToCartAction} className="mt-5 border-t border-sand pt-4">
+                        <input type="hidden" name="csrf" value={csrfToken} />
+                        <input type="hidden" name="productId" value={selectedMat.id} />
+                        <input type="hidden" name="widthCm" value={quote.widthCm} />
+                        <input type="hidden" name="lengthCm" value={quote.lengthCm} />
+                        <input
+                          type="hidden"
+                          name="returnTo"
+                          value={`/custom-size?width=${quote.widthCm}&length=${quote.lengthCm}&mat=${encodeURIComponent(selectedMat.handle)}`}
+                        />
+                        <div className="flex flex-wrap items-end gap-3">
+                          <div>
+                            <label htmlFor="custom-quantity" className={labelClasses}>
+                              Quantity
+                            </label>
+                            <select
+                              id="custom-quantity"
+                              name="quantity"
+                              defaultValue={1}
+                              className={`${inputClasses} w-24`}
+                            >
+                              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((quantity) => (
+                                <option key={quantity} value={quantity}>
+                                  {quantity}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <Button type="submit">Add this custom size to cart</Button>
+                        </div>
+                        <p className={helpClasses}>
+                          The shop confirms every custom size before payment, in case the
+                          measurements need a small adjustment.
+                        </p>
+                      </form>
+                    )}
                   </>
                 )}
 

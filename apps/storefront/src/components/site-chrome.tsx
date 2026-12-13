@@ -28,6 +28,14 @@ export function SiteHeader(): ReactElement {
                 </Link>
               </li>
             ))}
+            <li>
+              <Link
+                href="/cart"
+                className="rounded-sm font-semibold underline decoration-orange decoration-2 underline-offset-4 hover:text-orange-ink"
+              >
+                Cart
+              </Link>
+            </li>
           </ul>
         </nav>
       </div>

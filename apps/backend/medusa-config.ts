@@ -21,6 +21,20 @@ function requireSecret(name: string): string {
 }
 
 export default defineConfig({
+  modules: [
+    {
+      // Keep Medusa's own manual provider (stock-location fulfilment) and add
+      // our zone-priced provider. The provider reads `shipping_zone` on every
+      // cart refresh, so a fee change in the database applies immediately.
+      resolve: '@medusajs/medusa/fulfillment',
+      options: {
+        providers: [
+          { resolve: '@medusajs/medusa/fulfillment-manual', id: 'manual' },
+          { resolve: './src/modules/tkm-shipping', id: 'tkm-shipping' },
+        ],
+      },
+    },
+  ],
   projectConfig: {
     databaseUrl: process.env.DATABASE_URL,
     // Redis is optional locally (Medusa falls back to in-memory), required in
