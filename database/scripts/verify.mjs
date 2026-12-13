@@ -171,22 +171,30 @@ async function main() {
 
   console.log('\nManual UPI payments')
   await check('a second row with the same UTR is rejected', async () => {
+    // A fixed UTR would collide with a row left by an earlier manual test and
+    // make this check fail on a database that is otherwise correct. Clean up
+    // our own rows and use a run-specific 12-digit value.
+    await migrator.query(`delete from upi_payment where order_id like 'test-upi-%'`)
+    const firstUtr = `9${String(Date.now()).slice(-11)}`
     const insert = `insert into upi_payment
         (order_id, order_public_ref, amount_paise, utr)
-      values ($1, $2, 14900, '123456789012')`
-    await migrator.query(insert, ['test-upi-1', 'TKM-TEST-1'])
-    await expectSqlState(migrator, insert, ['test-upi-2', 'TKM-TEST-2'], '23505')
+      values ($1, $2, 14900, $3)`
+    await migrator.query(insert, ['test-upi-1', 'TKM-TEST-1', firstUtr])
+    await expectSqlState(migrator, insert, ['test-upi-2', 'TKM-TEST-2', firstUtr], '23505')
     await migrator.query(`delete from upi_payment where order_id like 'test-upi-%'`)
   })
 
   await check('a verified row must carry verifier and timestamp', async () => {
+    await migrator.query(`delete from upi_payment where order_id like 'test-upi-%'`)
+    const verifiedUtr = `8${String(Date.now()).slice(-11)}`
     await expectSqlState(
       migrator,
       `insert into upi_payment (order_id, order_public_ref, amount_paise, utr, status)
-       values ('test-upi-3','TKM-TEST-3',14900,'123456789013','verified')`,
-      [],
+       values ('test-upi-3','TKM-TEST-3',14900,$1,'verified')`,
+      [verifiedUtr],
       '23514',
     )
+    await migrator.query(`delete from upi_payment where order_id like 'test-upi-%'`)
   })
 
   console.log('\nLeast privilege (app role)')
