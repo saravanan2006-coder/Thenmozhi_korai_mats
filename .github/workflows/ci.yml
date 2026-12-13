@@ -18,7 +18,7 @@ jobs:
     name: Lint, types, unit tests, copy guard
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: pnpm/action-setup@v4
         with:
@@ -68,7 +68,7 @@ jobs:
       DATABASE_URL: postgres://tkm_app:tkm_app_dev@127.0.0.1:5432/tkm
       DATABASE_URL_MIGRATOR: postgres://tkm_migrator:tkm_migrator_dev@127.0.0.1:5432/tkm
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: pnpm/action-setup@v4
         with:
@@ -92,7 +92,7 @@ jobs:
     name: Build storefront and backend
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: pnpm/action-setup@v4
         with:
@@ -154,7 +154,7 @@ jobs:
       JWT_SECRET: ci_only_secret_that_is_long_enough_32
       COOKIE_SECRET: ci_only_secret_that_is_long_enough_32
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: pnpm/action-setup@v4
         with:
@@ -209,7 +209,7 @@ jobs:
     name: Dependency audit (high and above)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: pnpm/action-setup@v4
         with:
