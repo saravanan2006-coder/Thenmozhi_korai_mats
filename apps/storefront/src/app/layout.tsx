@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import type { ReactElement, ReactNode } from 'react'
 import { SiteFooter, SiteHeader } from '@/components/site-chrome'
 import { SITE_COPY } from '@/content/site'
+import { bodyFont, displayFont } from './fonts'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -20,7 +21,10 @@ export const metadata: Metadata = {
 
 function RootLayout({ children }: { children: ReactNode }): ReactElement {
   return (
-    <html lang="en-IN" className="h-full">
+    <html
+      lang="en-IN"
+      className={`${bodyFont.variable} ${displayFont.variable} h-full`}
+    >
       <body className="flex min-h-full flex-col bg-cream antialiased">
         <a
           href="#main"
