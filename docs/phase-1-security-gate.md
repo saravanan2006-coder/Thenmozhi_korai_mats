@@ -63,7 +63,7 @@ Still **no application code, no dependencies, no images, no public endpoints**.
 | # | Risk | Severity | Status |
 | --- | --- | --- | --- |
 | 1 | `schema.sql` not yet executed against real PostgreSQL | Medium | Phase 2, step 1 |
-| 2 | Zone fees, COD ceiling, payee-name spelling, domain and contact details not final | Low | Defaults documented; editable in dashboard |
+| 2 | Zone fees, COD switch/ceiling, payee-name spelling, domain and contact details not final | Low | Defaults documented; editable in dashboard. COD is off at launch (courier delivery), so the ceiling is dormant. |
 | 3 | Single free VM = single point of failure | Medium | Accepted; rebuild < 15 min documented |
 | 4 | Oracle Always Free ARM reduced to 2 OCPU / 12 GB (June 2026) | Low | Still sufficient for this load |
 | 5 | Oracle requires card verification for signup | Low | Free; your decision |

@@ -39,7 +39,7 @@ Components: `Button`/`ButtonLink`, `Card`, `Badge`, `Price`/`PriceRange`,
 
 Public backend routes, both allowlisted and validated:
 
-- `GET /store/tkm/settings` → custom-size rate, max area, COD ceiling, return
+- `GET /store/tkm/settings` → custom-size rate, max area, COD ceiling (dormant while COD is off), return
   window. A new key is not exposed until it is added to the allowlist.
 - `GET /store/tkm/sizes` → active size suggestions with centimetre dimensions.
 
@@ -173,7 +173,7 @@ Recorded from this delivery:
 
 | Item | Owner | Date |
 | --- | --- | --- |
-| Phase 3 accepted, proceed to Phase 4 (cart, checkout, COD, UPI) | | |
+| Phase 3 accepted, proceed to Phase 4 (cart, checkout, UPI; COD off) | | |
 | Navy-on-orange CTA and measured contrast accepted | | |
 | Placeholder photos accepted until real uploads | | |
 | `style-src-attr 'unsafe-inline'` exception accepted (no script exception) | | |

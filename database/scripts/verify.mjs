@@ -141,6 +141,17 @@ async function main() {
     expect(rows.length === 0, 'an unmapped pincode was treated as serviceable')
   })
 
+  await check('cash on delivery is off for every launch zone and pincode', async () => {
+    const { rows } = await migrator.query(
+      `select (select count(*) from shipping_zone where cod_available)::int as zones,
+              (select count(*) from pincode_serviceability where cod_available)::int as pincodes`,
+    )
+    expect(
+      rows[0].zones === 0 && rows[0].pincodes === 0,
+      `COD is still enabled (${rows[0].zones} zone(s), ${rows[0].pincodes} pincode(s)); launch is UPI-only`,
+    )
+  })
+
   console.log('\nMoney and invoice invariants')
   const invoiceColumns = `(order_id, invoice_number, financial_year, buyer_name, buyer_address,
       subtotal_paise, shipping_paise, discount_paise, total_paise, issued_by)`

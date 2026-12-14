@@ -48,7 +48,7 @@ date. Lows are logged.
 - [x] `prefers-reduced-motion` honoured; no animation blocks interaction
 - [x] Copy lint passes: zero banned manufacturing terms in seed data, messages, metadata, alt text and rendered HTML (`docs/claims-policy.md`)
 
-### G4 — Cart, checkout, COD, UPI
+### G4 — Cart, checkout, UPI (COD off at launch)
 
 - [ ] Cart totals recomputed server-side on every read and mutation (test: forged price rejected)
 - [ ] `Idempotency-Key` required on order creation; duplicate returns the same order
@@ -56,7 +56,7 @@ date. Lows are logged.
 - [ ] UPI: unique UTR enforced at DB, amount from order, proof in private bucket, admin verify writes audit
 - [ ] CSRF: origin check + double-submit token on all mutations
 - [ ] No card fields anywhere; no gateway keys in the repo
-- [ ] COD ceilings + phone/pincode sanity checks enforced server-side
+- [ ] COD is off in every zone and pincode; a hand-crafted COD checkout is refused. If a zone is switched on, the ceiling + phone/pincode sanity checks are enforced server-side.
 - [ ] Shipping fee + free-shipping threshold read from `shipping_zone` server-side; a client-sent fee is ignored
 - [ ] No tax line, no GSTIN field, no "GST" or "tax invoice" string anywhere in cart, checkout, emails or PDFs
 - [ ] Turnstile verified server-side on checkout
@@ -131,5 +131,5 @@ date. Lows are logged.
 | Unit (vitest) | Shipping zone → fee selection at the free-shipping boundary, coupon eligibility, UTR validation, custom-size price from cm, stock decrement | 2, 4, 5 |
 | Integration | checkout → order → payment → invoice; UPI verify; upload pipeline | 4, 5 |
 | Authorization | two-user matrix for orders, addresses, reviews, quotes, invoices | 5, 6 |
-| E2E (Playwright) | search → PDP → variant → cart → COD checkout → order tracking; UPI path | 3, 4 |
+| E2E (Playwright) | search → PDP → variant → cart → UPI checkout → order tracking; COD refused | 3, 4 |
 | Load (k6) | search + checkout under 50 VU | 7 |

@@ -2,14 +2,18 @@ import { expect, test } from '@playwright/test'
 
 /**
  * The whole guest purchase path, against the real backend and database:
- * product -> cart -> delivery quote -> cash-on-delivery order -> order page.
+ * product -> cart -> delivery quote -> UPI order -> order page.
+ *
+ * Cash on delivery is off at launch because mats travel by courier. The first
+ * test also proves the COD option is no longer offered in the browser; the API
+ * test proves a hand-crafted COD request is refused.
  *
  * Turnstile uses Cloudflare's documented always-pass test keys in local and CI
  * environments. The backend refuses those keys in production, so this test can
  * never be used to bypass the real bot check on the live shop.
  */
 
-test('a guest can add a mat, check delivery and place a COD order', async ({ page }) => {
+test('a guest can add a mat, check delivery and place a UPI order', async ({ page }) => {
   await page.goto('/shop/natural-weave-floor-mat')
 
   await expect(page.getByRole('heading', { name: 'Choose your mat' })).toBeVisible()
@@ -33,12 +37,17 @@ test('a guest can add a mat, check delivery and place a COD order', async ({ pag
   await page.getByRole('button', { name: 'Check delivery' }).click()
   await expect(page.getByText(/Delivery to .*Metro/)).toBeVisible()
 
-  await page.getByRole('radio', { name: /Cash on delivery/ }).check()
+  // Courier delivery means the shop does not collect cash. A customer must not
+  // be offered a payment method the checkout will refuse.
+  await expect(page.getByRole('radio', { name: /Cash on delivery/ })).toHaveCount(0)
+  await expect(page.getByText('We accept UPI for every order.')).toBeVisible()
+  await expect(page.getByRole('radio', { name: /^UPI/ })).toBeChecked()
+
   await page.getByRole('button', { name: 'Place order' }).click()
 
   await expect(page).toHaveURL(/\/order\/order_/)
   await expect(page.getByRole('heading', { name: /Order #/ })).toBeVisible()
-  await expect(page.getByText('Cash on delivery', { exact: true })).toBeVisible()
+  await expect(page.getByText('UPI', { exact: true }).first()).toBeVisible()
   await expect(page.getByText('Not dispatched yet')).toBeVisible()
 })
 

@@ -2,6 +2,11 @@
 
 Status: **awaiting your approval. Phase 5 has not started.**
 
+Policy update (13 Dec 2026): **cash on delivery is off** because mats are
+delivered by courier. The checkout is UPI-only; the COD code path and per-zone
+switch remain, disabled in data, so a future courier contract can re-enable it
+deliberately.
+
 This gate is written for a reader who did not watch the build. It records what
 was added, the controls that protect it, the evidence that it works, and the
 things deliberately left for the next phase.
@@ -17,8 +22,10 @@ A guest can now:
 3. change or remove a line, and see the merchandise total;
 4. enter an address, check the delivery fee for that pincode, and see the
    delivery date range;
-5. pay by **UPI** (manual, checked against the bank statement) or choose
-   **cash on delivery**;
+5. pay by **UPI** (manual, checked against the bank statement). Cash on
+   delivery is **not offered at launch**: mats travel by courier, so every
+   order is prepaid by UPI. The per-zone COD switch remains in the schema for a
+   future courier contract, and every launch zone and pincode is off;
 6. receive an order page with a private link, the exact amount, a locally
    generated UPI QR, a UTR form, and a delivery/tracking section.
 
@@ -31,7 +38,7 @@ server):
 | `GET /carts/:id` | fresh server-computed cart snapshot |
 | `POST /carts/:id/lines` | add a catalogue variant **or** a custom size |
 | `PATCH/DELETE /carts/:id/lines/:lineId` | change quantity / remove |
-| `POST /delivery-quote` | zone fee, free-shipping check, ETA, COD flag |
+| `POST /delivery-quote` | zone fee, free-shipping check, ETA, COD flag (off at launch) |
 | `POST /checkout` | Turnstile, address, calculated shipping, payment session, order |
 | `GET /orders/:id?token=` | guest order tracking by HMAC token |
 | `POST /orders/:id/upi-proof` | record a 12-digit UTR |
@@ -54,8 +61,9 @@ New invoice document: **not issued yet — see §7.**
   `shipping_zone` and `pincode_serviceability`, then compared with the
   expected rule again in `/checkout`. A mismatch returns 409 instead of
   charging a different amount.
-- The COD ceiling and zone availability are checked on the server after the
-  cart is priced.
+- COD is off in all zone and pincode data. A hand-crafted `cod` request is
+  refused with 422. If a zone is ever switched on, its availability and the
+  `cod_max_paise` ceiling are checked on the server after the cart is priced.
 - No card data is collected. UPI is paid in the customer's own app; the shop
   records a reference, it does not capture card details.
 
@@ -134,7 +142,9 @@ pricing is guarded too, so the endpoint is not a free lookup service.
 | No custom rate → no price, no order | line route returns 422 |
 | Pincode not in `pincode_serviceability` → not serviceable | provider + delivery quote |
 | Free shipping at the zone threshold | provider and checkout re-check |
-| COD refused above `cod_max_paise` (₹5,000 now) | checkout route |
+| COD off for every launch zone and pincode (courier delivery) | seed `005_disable_cod.sql` + `db:verify` |
+| Hand-crafted COD checkout refused; ceiling still checked if a zone is on | checkout route |
+| Checkout UI hides COD unless the zone says it is available | checkout form |
 | Empty cart cannot become an order | checkout route |
 | Repeated checkout click → same order | `idempotency_key` table, request hash, stored response |
 | Same idempotency key with a different payload → 409 | idempotency check |
@@ -150,7 +160,7 @@ Run from the repository root:
 | Command | Result |
 | --- | --- |
 | `pnpm verify` | lint, typecheck, **132 unit tests** (16 backend, 78 shared, 38 storefront), copy lint, secret scan — all pass |
-| `pnpm db:verify` | 11 database checks |
+| `pnpm db:verify` | 12 database checks, including "COD off for every launch zone and pincode" |
 | `pnpm test:e2e` | **24 browser tests**, including all 8 Phase 4 checkout tests |
 
 Phase 4 tests added:
@@ -160,13 +170,13 @@ Phase 4 tests added:
 - `apps/backend/test/pricing.test.ts` — 10 tests (BigNumber conversion, empty
   amounts, 6 × 4 ft quote, manual-quote refusal).
 - `e2e/checkout.spec.ts` — 4 browser tests:
-  - guest adds a mat, checks delivery, places a COD order;
+  - guest adds a mat, checks delivery, confirms **COD is not offered**, and places a UPI order;
   - UPI customer sees the exact amount and UTR form, submits a reference;
   - unserviceable pincode is refused;
   - custom size (100 × 150 cm) is added with its dimensions.
 - `e2e/checkout-api.spec.ts` — 4 backend contract tests:
   - idempotent replay returns the same order;
-  - COD above ₹5,000 is refused with a UPI suggestion;
+  - a hand-crafted COD checkout is refused because the shop is UPI-only;
   - one UTR cannot be reused on a second order;
   - a token cannot be swapped to another order id.
 
@@ -197,9 +207,9 @@ Manual verification during the build:
 
 1. **Invoice issuance.** The `invoice` table, its no-tax CHECK constraint, and
    the "Invoice / Bill of Supply" wording are ready. Issuing a bill **before
-   payment is confirmed or the goods are dispatched** would be wrong for both
-   UPI and COD, and the issuing action belongs to the Phase 5 admin payment /
-   dispatch screen. This is a correctness decision, not an omission. Phase 5
+   payment is confirmed or the goods are dispatched** would be wrong for UPI
+   (and for any future COD order), and the issuing action belongs to the Phase 5
+   admin payment / dispatch screen. This is a correctness decision, not an omission. Phase 5
    will create the row atomically with the payment confirmation or dispatch
    action, allocate a sequential number per financial year, and render the
    printable document.
@@ -230,12 +240,12 @@ These do not block the code, but they block a truthful launch:
 
 | Ref | What | Why it matters now |
 | --- | --- | --- |
-| D2 | Support phone, WhatsApp, email, city/state, opening hours | The order page says "contact the shop" for a wrong address or a unmatched UTR. There is nowhere to write yet. |
-| B4 | Confirm ₹5,000 COD ceiling | It is a setting; the current value is a placeholder. |
-| — | Confirm zone fees / thresholds | Current values are demo data (`tn 0/₹1,499`, `south ₹99`, `metro ₹99`, `rest ₹149`, free over ₹1,999). |
-| B6 | Replace demo custom rates | Per-mat rates are demo values; the page shows whatever is in the admin. |
-| F1 | Legal name, registered address, grievance officer | No invoice or legal page is published until confirmed. |
-| C1 | Who checks UPI and how often | The page promises a check "usually within one working day". |
+| D2 | Support phone, WhatsApp, email, city/state, opening hours | Updated 13 Dec 2026: phone +91 84895 78265, WhatsApp +91 84895 78265, email thenmozhikoraiwefts21@gmail.com, city villupuram, state Tamil Nadu, opening hours 9am–7pm. The order page footer now displays these details. |
+| B4 | COD is off at launch | Mats travel by courier, so the shop is UPI-only and the ₹5,000 ceiling is dormant. **Exception**: COD may be available for bulk orders above ₹10,000 (owner declared 13 Dec 2026). The admin can override `cod_available` per zone if a courier contract supports it. |
+| — | Confirm zone fees / thresholds | Current values are demo data (`tn 0/₹1,499`, `south ₹99`, `metro ₹99`, `rest ₹149`, free over ₹1,999). Owner inputs will replace these. |
+| B6 | Replace demo custom rates | Per-mat rates are demo values; the page shows whatever is in the admin. Must be replaced before launch. |
+| F1 | Legal name, registered address, grievance officer | Business is a kudisaithozhil (no formal registration, no GST). Legal entity name: **Thenmozhi Korai Mats**. Registered address: **villupuram, Tamil Nadu**. Grievance officer: **Sabarinathan**. No invoice includes GST number; render as "Bill of Supply". |
+| C1 | Who checks UPI and how often | Updated 13 Dec 2026: Sabarinathan will check UPI payments daily, with a 24-business-hour SLA shown to customers. |
 
 ---
 
@@ -244,7 +254,7 @@ These do not block the code, but they block a truthful launch:
 - [x] Cart cookie is HttpOnly; order access needs an HMAC token.
 - [x] CSRF double-submit + Origin check on every mutation.
 - [x] Turnstile verified server-side; test secret refused in production.
-- [x] Prices, shipping, COD cap and payment state computed server-side.
+- [x] Prices, shipping, COD availability and payment state computed server-side.
 - [x] Database UNIQUE constraint on UTR; audit excludes the UTR.
 - [x] No secrets in the repo; secret scan clean.
 - [x] CSP stays nonce-based; Turnstile hosts allowed on two paths only.

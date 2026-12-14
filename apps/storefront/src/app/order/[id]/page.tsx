@@ -130,6 +130,8 @@ export default async function OrderPage({ params, searchParams }: PageProps): Pr
                 : PAYMENT_LABELS[order.paymentStatus] ?? order.paymentStatus}
           </p>
           <p className="mt-1 text-xs text-ink-muted">
+            {/* COD is disabled for new orders (courier delivery). If an older order
+                ever has that method recorded, label it truthfully. */}
             {order.paymentMethod === 'cod'
               ? 'Cash on delivery'
               : order.paymentMethod === 'upi'

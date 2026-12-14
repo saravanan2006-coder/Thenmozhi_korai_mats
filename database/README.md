@@ -11,6 +11,7 @@ seeds/
   002_shipping.sql      shipping zones + starter pincode map
   003_content.sql       draft policy pages and FAQs
   004_catalogue_options.sql  size / colour / design picklist suggestions
+  005_disable_cod.sql   launch policy: COD off (courier delivery, UPI only)
 scripts/
   init-roles.sql        least-privilege roles (docker entrypoint, once)
   grants.sql            explicit grants, run AFTER schema.sql

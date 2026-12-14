@@ -40,7 +40,7 @@ thenmozhi-korai-mats/
 │  │  │  │  ├─ product/           # gallery, variant selector, mat-to-scale, pincode
 │  │  │  │  ├─ browse/            # search, filters, quick view, size helper
 │  │  │  │  ├─ cart/              # mini cart, coupon, stepper
-│  │  │  │  ├─ checkout/          # stepper, address form, UPI panel, COD
+│  │  │  │  ├─ checkout/          # stepper, address form, UPI panel
 │  │  │  │  └─ layout/            # header, footer, nav, cookie banner, WhatsApp FAB
 │  │  │  ├─ lib/
 │  │  │  │  ├─ medusa/            # typed server client, never imported client-side

@@ -3,13 +3,16 @@
 -- Fees are paise. The admin edits these in the dashboard; this file only gives
 -- a sane starting point. Everything is ON CONFLICT DO NOTHING so re-running is safe.
 -- =============================================================================
+-- Cash on delivery is OFF: mats travel by courier, so the shop does not offer it.
+-- The column stays because a future courier contract may support COD; if that
+-- happens, seed 005_disable_cod.sql and this file must change together.
 insert into shipping_zone
   (code, name, fee_paise, free_shipping_threshold_paise, eta_min_days, eta_max_days, cod_available, sort_order)
 values
-  ('tn',    'Tamil Nadu',        0,    149900, 2, 4, true,  1),
-  ('south', 'South India',       9900, 199900, 3, 6, true,  2),
-  ('metro', 'Metro cities',      9900, 199900, 3, 5, true,  3),
-  ('rest',  'Rest of India',     14900, 199900, 5, 8, true,  4)
+  ('tn',    'Tamil Nadu',        0,    149900, 2, 4, false, 1),
+  ('south', 'South India',       9900, 199900, 3, 6, false, 2),
+  ('metro', 'Metro cities',      9900, 199900, 3, 5, false, 3),
+  ('rest',  'Rest of India',     14900, 199900, 5, 8, false, 4)
 on conflict (code) do nothing;
 
 -- Starter map. A pincode with no row is NOT serviceable (deny by default).

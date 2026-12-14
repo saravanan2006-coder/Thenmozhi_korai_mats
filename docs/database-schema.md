@@ -150,8 +150,11 @@ per-pincode row we maintain by hand:
 
 - `shipping_zone` holds `fee_paise`, `free_shipping_threshold_paise`, ETA window
   and `cod_available`. Changing the fee is a dashboard edit (new row version +
-  audit), never a deploy.
+  audit), never a deploy. **`cod_available` is false in every zone at launch**:
+  mats travel by courier, so the shop is UPI-only. The switch is kept for a
+  future courier contract.
 - `pincode_serviceability` only maps a pincode to a zone and can override COD.
+  Seed `005_disable_cod.sql` clears any override that said yes.
   **Absence of a row means not serviceable** — deny by default, so a bug cannot
   ship to an unlisted pincode.
 - The storefront never derives a fee from a pincode prefix; it reads zone → fee
@@ -205,7 +208,7 @@ export/deletion requests read from here to know what to include.
 
 Admin-editable operational values (UPI ID, COD ceiling, free-shipping threshold,
 support phone). One row per key, `jsonb` value, audited on write. No redeploy to
-change a shipping threshold.
+change a shipping threshold. The COD ceiling is unused while COD is off.
 
 ### 3.11 `content_page` / `faq_item`
 
@@ -274,7 +277,7 @@ Medusa connects as, giving a false sense of safety.
 | Sizes | **Admin-defined.** `option_suggestion` supplies suggestions; real values live on variants. `variant_spec` records cm + custom-size flag. `docs/product-data-model.md` |
 | Colours / designs | **Admin-defined**, same mechanism, with suggestions while typing |
 | Prices | **Admin sets them** in the dashboard per variant; no price lives in code |
-| Shipping | **All India**, fee per `shipping_zone` the admin edits; COD/ETA also per zone |
+| Shipping | **All India**, fee per `shipping_zone` the admin edits; ETA per zone; COD switch exists but is **off at launch** |
 | Tax | **None.** Not GST-registered: no rate fields, no GSTIN, no tax line, no "tax invoice" wording |
 | Invoices | Plain invoice / bill of supply, sequential number, `subtotal + shipping − discount = total` |
 | UPI | `store_setting.upi_vpa` = `8526171877@okbizaxis`; payee name **"Thenmozhi Korai Mats"** (confirmed 13 Dec 2026) |

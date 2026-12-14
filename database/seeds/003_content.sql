@@ -29,7 +29,7 @@ insert into faq_item (question, answer_md, category, sort_order) values
    'Tamil Nadu 2-4 working days, South India 3-6, the rest of India 5-8. The exact date is shown at checkout once you enter your pincode.',
    'shipping', 1),
   ('Is cash on delivery available?',
-   'Yes, for serviceable pincodes and orders up to the COD limit shown at checkout.',
+   'No. Mats are delivered by courier, so we do not collect cash on delivery. Pay by UPI from any UPI app; the 12-digit reference is checked against our bank statement.',
    'payment', 2),
   ('How do I clean the mat?',
    'Wipe with a damp cloth and let it dry in the shade. Avoid soaking and avoid direct sun for long periods.',

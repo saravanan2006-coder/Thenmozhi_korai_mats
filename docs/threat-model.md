@@ -83,8 +83,9 @@ Severity: **H** = launch blocker, **M** = must be fixed before public traffic,
 
 1. **No "add to cart" without server confirmation of stock.** The optimistic UI
    rolls back visibly if the server refuses.
-2. **No guest checkout without phone verification** if COD is chosen — COD limits
-   are the main fraud vector in Indian D2C.
+2. **If COD is ever enabled, no guest checkout without phone verification** — COD
+   limits are the main fraud vector in Indian D2C. COD is off at launch because
+   mats travel by courier.
 3. **Reviews never auto-publish.** A human approves; the UI says "pending review".
 4. **Invoice numbers are sequential (law) but never authorise access.**
 5. **No third-party script on checkout.** Tawk.to is loaded lazily after consent

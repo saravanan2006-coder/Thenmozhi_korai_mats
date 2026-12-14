@@ -15,8 +15,8 @@ to make data entry fast and consistent.
 | Price per variant | Medusa `price_set` (INR, stored as paise) | Admin |
 | Stock per variant | Medusa inventory | Admin |
 | Physical size (cm), weight, thickness, custom-size flag | `variant_spec` | Admin |
-| Shipping zones, fees, free-shipping threshold, COD, ETA | `shipping_zone` | Admin |
-| UPI ID / payee name, COD ceiling, return window | `store_setting` | Admin |
+| Shipping zones, fees, free-shipping threshold, ETA, COD switch (off at launch) | `shipping_zone` | Admin |
+| UPI ID / payee name, COD ceiling (unused while COD is off), return window | `store_setting` | Admin |
 | Coupons, categories, reviews moderation | Medusa promotions / our tables | Admin |
 
 ## 2. Variant model

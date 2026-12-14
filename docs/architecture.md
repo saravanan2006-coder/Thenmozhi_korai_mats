@@ -12,7 +12,9 @@ what we deliberately did **not** choose. It is the contract Phase 2 builds again
 3. Boring, beginner-maintainable pieces. One database, one cache, one VM, one repo.
 4. Mobile-first for Indian 4G: LCP < 2.0 s, INP < 200 ms, CLS < 0.1,
    < 150 KB gzipped JS per page.
-5. Manual UPI + COD only at launch. No card data ever reaches us.
+5. Manual UPI only at launch. Cash on delivery is off because mats travel by
+   courier; the per-zone COD switch stays in the schema for a future courier
+   contract. No card data ever reaches us.
 
 ## 2. System context
 
@@ -65,8 +67,8 @@ Trust boundaries, in order of sensitivity:
   Medusa price sets). A new size never needs a deploy — see
   `docs/product-data-model.md`.
 - **Shipping is zone data.** All-India delivery via `shipping_zone` rows (fee,
-  free-shipping threshold, ETA, COD), mapped per pincode; the fee is computed
-  server-side at cart and again at order creation.
+  free-shipping threshold, ETA, COD switch — off at launch), mapped per pincode;
+  the fee is computed server-side at cart and again at order creation.
 - Admin UI ships with Medusa, served on `admin.` behind TOTP + Cloudflare Access
   (free tier) or an IP allowlist.
 - Custom modules extend it rather than forking it: reviews, wishlist, bulk
@@ -111,11 +113,16 @@ aborts in-flight requests.
 3. Response is cached client-side by `cart_id` and optimistic UI reconciles to
    the server value. Any mismatch is corrected on the next render (no drift).
 
-### 4.4 Checkout — COD
+### 4.4 Checkout — payment method
 
 Cart → address (Zod validated, pincode cross-checked) → delivery option →
-payment method `cod` → **idempotency key** header → order created in one
-transaction (`SELECT … FOR UPDATE` on inventory rows) → email queued → audit row.
+payment method → **idempotency key** → order created in one transaction
+(`SELECT … FOR UPDATE` on inventory rows) → email queued → audit row.
+
+UPI is the only method offered at launch: mats travel by courier, so the COD
+switch is off in every zone. The server still refuses a hand-crafted `cod`
+request, and if a zone is ever switched on it re-checks the zone flag and the
+`cod_max_paise` ceiling before creating the order.
 
 ### 4.5 Checkout — manual UPI
 

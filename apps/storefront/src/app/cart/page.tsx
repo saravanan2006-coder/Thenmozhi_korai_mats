@@ -169,7 +169,7 @@ export default async function CartPage({
             </a>
           </div>
           <p className="mt-3 text-xs text-ink-muted">
-            Pay by UPI or cash on delivery. We never ask for card details.
+            Pay by UPI. We never ask for card details.
           </p>
         </aside>
       </div>

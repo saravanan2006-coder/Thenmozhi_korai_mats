@@ -97,7 +97,16 @@ export function CheckoutForm({
     data.set('csrf', csrfToken)
     data.set('pincode', pincode)
     try {
-      setQuote(await quoteDeliveryAction(data))
+      const next = await quoteDeliveryAction(data)
+      setQuote(next)
+      // If a zone change made COD unavailable, never leave a now-hidden method
+      // selected. The server refuses it anyway; this keeps the form honest.
+      if (
+        paymentMethod === 'cod' &&
+        !(next.ok && next.quote?.serviceable && next.quote.codAvailable === true)
+      ) {
+        setPaymentMethod('upi')
+      }
     } finally {
       setChecking(false)
     }
@@ -108,6 +117,10 @@ export function CheckoutForm({
       ? quote.quote.shippingPaise
       : null
   const previewTotal = subtotalPaise - discountPaise + (delivery ?? 0)
+  // COD is off for courier delivery at launch. The radio only appears when the
+  // zone's admin data says the shop can collect cash there.
+  const codAvailable =
+    quote?.ok === true && quote.quote?.serviceable === true && quote.quote.codAvailable === true
 
   return (
     <form action={formAction} className="space-y-8" noValidate={false}>
@@ -281,25 +294,34 @@ export function CheckoutForm({
           </span>
         </label>
 
-        <label className="flex cursor-pointer gap-3 rounded-card border border-sand bg-white p-4">
-          <input
-            type="radio"
-            name="paymentMethod"
-            value="cod"
-            checked={paymentMethod === 'cod'}
-            onChange={() => setPaymentMethod('cod')}
-            className="mt-1"
-          />
-          <span>
-            <span className="block font-semibold text-navy">Cash on delivery</span>
-            <span className="mt-0.5 block text-sm text-ink-muted">
-              Pay the delivery person in cash when your mat arrives.
-              {quote?.ok && quote.quote?.codMaxPaise
-                ? ` Available up to ${formatINR(quote.quote.codMaxPaise)} per order.`
-                : ''}
+        {codAvailable && (
+          <label className="flex cursor-pointer gap-3 rounded-card border border-sand bg-white p-4">
+            <input
+              type="radio"
+              name="paymentMethod"
+              value="cod"
+              checked={paymentMethod === 'cod'}
+              onChange={() => setPaymentMethod('cod')}
+              className="mt-1"
+            />
+            <span>
+              <span className="block font-semibold text-navy">Cash on delivery</span>
+              <span className="mt-0.5 block text-sm text-ink-muted">
+                Pay the delivery person in cash when your mat arrives.
+                {quote?.ok && quote.quote?.codMaxPaise
+                  ? ` Available up to ${formatINR(quote.quote.codMaxPaise)} per order.`
+                  : ''}
+              </span>
             </span>
-          </span>
-        </label>
+          </label>
+        )}
+
+        {!codAvailable && (
+          <p className="text-sm text-ink-muted">
+            We accept UPI for every order. Cash on delivery is not available because mats are
+            delivered by courier.
+          </p>
+        )}
 
         <p className="text-sm text-ink-muted">
           We never ask for card, CVV, PIN or OTP details. A UPI payment is made in your own app.

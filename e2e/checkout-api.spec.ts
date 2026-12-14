@@ -6,7 +6,7 @@ import { expect, test, type APIRequestContext } from '@playwright/test'
  * These call the Medusa store API directly (not through the storefront) so they
  * can assert the rules the browser must never be able to bend:
  *  - the same idempotency key returns the same order,
- *  - cash on delivery is refused above the admin ceiling,
+ *  - cash on delivery is refused because launch is UPI-only,
  *  - one bank UTR cannot be claimed by two orders.
  */
 
@@ -86,24 +86,24 @@ test('the same idempotency key returns the same order instead of a duplicate', a
   const { cartId } = await cartWithLine(request, 1)
   const key = crypto.randomUUID()
 
-  const first = await checkout(request, cartId, 'cod', key)
+  const first = await checkout(request, cartId, 'upi', key)
   expect(first.status()).toBe(201)
   const firstBody = (await first.json()) as { order: { id: string } }
 
-  const replay = await checkout(request, cartId, 'cod', key)
+  const replay = await checkout(request, cartId, 'upi', key)
   expect(replay.status()).toBe(200)
   const replayBody = (await replay.json()) as { order: { id: string } }
 
   expect(replayBody.order.id).toBe(firstBody.order.id)
 })
 
-test('cash on delivery above the ceiling is refused with a UPI suggestion', async ({ request }) => {
-  const { cartId } = await cartWithLine(request, 5)
+test('cash on delivery is refused because the shop only accepts UPI', async ({ request }) => {
+  const { cartId } = await cartWithLine(request, 1)
   const response = await checkout(request, cartId, 'cod', crypto.randomUUID())
 
   expect(response.status()).toBe(422)
   const body = (await response.json()) as { error: string }
-  expect(body.error).toMatch(/Cash on delivery is available for orders up to/)
+  expect(body.error).toMatch(/Cash on delivery is not available/)
   expect(body.error).toMatch(/UPI/)
 })
 
@@ -137,7 +137,7 @@ test('one UTR cannot be reused on a second order', async ({ request }) => {
 
 test('an order token cannot be swapped for another order id', async ({ request }) => {
   const { cartId } = await cartWithLine(request, 1)
-  const created = await checkout(request, cartId, 'cod', crypto.randomUUID())
+  const created = await checkout(request, cartId, 'upi', crypto.randomUUID())
   const { order } = (await created.json()) as { order: { id: string; token: string } }
 
   const wrongId = order.id.slice(0, -1) + (order.id.endsWith('A') ? 'B' : 'A')

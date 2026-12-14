@@ -274,7 +274,9 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
     if (input.paymentMethod === 'cod') {
       if (!codAvailableForZone(zone)) {
         await finish()
-        res.status(422).json({ error: 'Cash on delivery is not available for this pincode' })
+        res.status(422).json({
+          error: 'Cash on delivery is not available for this pincode. Please pay by UPI.',
+        })
         return
       }
       const codMaxRaw = await readSetting(db, 'cod_max_paise')
@@ -282,7 +284,9 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
         typeof codMaxRaw === 'number' && Number.isSafeInteger(codMaxRaw) ? codMaxRaw : null
       if (codMax === null) {
         await finish()
-        res.status(422).json({ error: 'Cash on delivery is not available right now' })
+        res.status(422).json({
+          error: 'Cash on delivery is not available right now. Please pay by UPI.',
+        })
         return
       }
       if (pricedCart.totalPaise > codMax) {

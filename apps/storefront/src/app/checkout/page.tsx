@@ -11,7 +11,7 @@ import { publicEnv } from '@/lib/env'
 
 export const metadata: Metadata = {
   title: 'Checkout',
-  description: 'Enter your delivery address, pay by UPI or choose cash on delivery.',
+  description: 'Enter your delivery address, check the delivery fee and pay by UPI.',
   robots: { index: false, follow: false },
 }
 
@@ -42,8 +42,7 @@ export default async function CheckoutPage({
 
       <h1 className="mt-4 text-3xl font-bold text-navy sm:text-4xl">Checkout</h1>
       <p className="mt-2 max-w-2xl text-sm text-ink-muted">
-        We deliver across India. Enter your address, check the delivery fee, then pay by UPI or
-        choose cash on delivery.
+        We deliver across India. Enter your address, check the delivery fee, then pay by UPI.
       </p>
 
       <div className="mt-8 grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:items-start">
