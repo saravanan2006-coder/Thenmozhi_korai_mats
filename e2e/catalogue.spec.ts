@@ -6,7 +6,7 @@ test('shop lists the seeded catalogue and filters by size', async ({ page }) => 
   await expect(page.getByRole('heading', { level: 1, name: 'Korai mats' })).toBeVisible()
   await expect(page.getByRole('heading', { level: 3 })).toHaveCount(6)
 
-  await page.getByLabel('Size').selectOption({ label: '3 x 6 ft' })
+  await page.getByLabel('Size', { exact: true }).selectOption({ label: '3 x 6 ft' })
   await page.getByRole('button', { name: 'Apply' }).click()
 
   await expect(page).toHaveURL(/size=3\+x\+6\+ft/)

@@ -23,12 +23,27 @@ export const FOOTER_LINKS = [
   { href: '/#how-it-works', label: 'How ordering works' },
 ] as const
 
+/**
+ * Confirmed shop details from the owner. These are facts, not claims, so they
+ * can appear exactly as given. The WhatsApp number and phone number are the
+ * same line; email is the shop inbox Sabarinathan monitors.
+ */
+export const CONTACT = {
+  phoneDisplay: '+91 84895 78265',
+  phoneHref: 'tel:+918489578265',
+  whatsappHref: 'https://wa.me/918489578265',
+  email: 'thenmozhikoraiwefts21@gmail.com',
+  emailHref: 'mailto:thenmozhikoraiwefts21@gmail.com',
+  city: 'Villupuram, Tamil Nadu',
+  hours: 'Open 9am – 7pm',
+} as const
+
 export const SITE_COPY = {
   skipToContent: 'Skip to content',
   developmentBadge: 'Development build',
   photoComingSoon: 'Photo coming soon',
   deliveryNote: 'Delivery charges depend on your pincode and are shown before you pay.',
-  paymentNote: 'Pay by UPI, or choose cash on delivery where the courier allows it.',
+  paymentNote: 'Pay by UPI from any UPI app.',
   careNote: 'Wipe with a damp cloth, dry in the shade, and roll the mat to store it.',
   pricesNote: 'All prices are in Indian rupees.',
   measurementsNote: 'Sizes are listed in both feet and centimetres.',

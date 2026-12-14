@@ -39,11 +39,14 @@ export function ProductImage({
         role="img"
         aria-label={`${alt}. ${SITE_COPY.photoComingSoon}.`}
         className={cn(
-          'placeholder-weave relative flex aspect-[4/3] w-full items-end overflow-hidden rounded-md border border-sand',
+          'weave-mat relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-md border border-sand',
           className,
         )}
       >
-        <span className="m-3 rounded-full border border-sand bg-white/90 px-3 py-1 text-xs font-semibold text-ink-muted">
+        {/* Border bands echo the mat illustration without faking a photo. */}
+        <span aria-hidden="true" className="absolute inset-4 rounded-[0.5rem] border border-navy/15" />
+        <span aria-hidden="true" className="absolute inset-6 rounded-[0.35rem] border border-orange/40" />
+        <span className="relative z-10 rounded-full border border-sand bg-white/95 px-3 py-1 text-xs font-semibold text-ink-muted shadow-sm">
           {SITE_COPY.photoComingSoon}
         </span>
       </div>
@@ -51,7 +54,12 @@ export function ProductImage({
   }
 
   return (
-    <div className={cn('relative aspect-[4/3] w-full overflow-hidden rounded-md border border-sand bg-white', className)}>
+    <div
+      className={cn(
+        'relative aspect-[4/3] w-full overflow-hidden rounded-md border border-sand bg-white',
+        className,
+      )}
+    >
       <Image
         src={src}
         alt={alt}
@@ -59,7 +67,7 @@ export function ProductImage({
         height={900}
         sizes={sizes}
         priority={priority}
-        className="h-full w-full object-cover"
+        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04] motion-reduce:group-hover:scale-100"
       />
     </div>
   )

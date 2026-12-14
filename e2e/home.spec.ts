@@ -10,9 +10,7 @@ test('home page: content, keyboard access, contrast and console health', async (
 
   await page.goto('/')
 
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(
-    'Mats sized for your room',
-  )
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('A mat that fits')
 
   // The skip link is the first tab stop and becomes visible on focus.
   await page.keyboard.press('Tab')

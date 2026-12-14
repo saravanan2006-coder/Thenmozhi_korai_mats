@@ -65,17 +65,26 @@ export default async function ShopPage({
   const hasFilters = Boolean(filters.q || filters.size || filters.colour)
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-      <header className="max-w-2xl">
-        <p className="text-sm font-semibold uppercase tracking-[0.18em] text-orange-ink">Catalogue</p>
-        <h1 className="mt-3 text-3xl font-bold text-navy sm:text-4xl">Korai mats</h1>
-        <p className="mt-3 text-ink-muted">
-          Filter by size or colour. Prices are shown per mat, and delivery is added from your
-          pincode before payment.
-        </p>
-      </header>
+    <>
+      <section className="weave-field border-b border-sand">
+        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+          <header className="max-w-2xl">
+            <p className="text-sm font-semibold uppercase tracking-[0.18em] text-orange-ink">
+              Catalogue
+            </p>
+            <h1 className="mt-3 font-display text-4xl font-bold text-navy sm:text-5xl">
+              Korai mats
+            </h1>
+            <p className="mt-4 text-lg text-ink-muted">
+              Filter by size or colour. Prices are shown per mat, and delivery is added from your
+              pincode before payment.
+            </p>
+          </header>
+        </div>
+      </section>
 
-      <form
+      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+        <form
         action="/shop"
         method="get"
         aria-label="Filter mats"
@@ -245,6 +254,7 @@ export default async function ShopPage({
         </Link>
         .
       </p>
-    </div>
+      </div>
+    </>
   )
 }

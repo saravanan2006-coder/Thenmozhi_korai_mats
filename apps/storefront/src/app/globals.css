@@ -1,15 +1,19 @@
 @import 'tailwindcss';
 
 /*
- * Design tokens — "Bold Value".
+ * Design tokens — "Woven warmth".
  *
+ * The palette stays exactly as tested (packages/shared/src/color.ts): warm
+ * cream paper, deep navy ink, sand hairlines and a single terracotta orange.
  * Two rules are not negotiable:
  *   1. deep navy for all text, and for text ON orange (never white on orange:
  *      it measures 2.6:1 and fails WCAG AA)
  *   2. small orange text uses `orange-ink`, not `orange`: #ff7a1a on cream is
  *      only ~2.4:1. Orange itself is a background colour, not a text colour.
  *
- * Every value here is asserted against the palette in
+ * The woven textures below are pure CSS gradients: they evoke the material
+ * without a single photograph, and they cost nothing on the network.
+ * Every colour token here is asserted against the palette in
  * packages/shared/src/color.ts by apps/storefront/test/design.test.ts.
  */
 @theme {
@@ -24,16 +28,32 @@
   --color-ink: #10263f;
   --color-ink-muted: #4a5a6b;
 
-  /* next/font injects the self-hosted families; Tamil falls back cleanly. */
+  /*
+   * Self-hosted / system stacks. `--font-body` and `--font-heading` are defined
+   * on :root below, so there is never a build-time request to a font CDN.
+   * The display face is a warm old-style serif; the text face is a clean
+   * system sans. Tamil fonts fall through cleanly when `ta` lands.
+   */
   --font-sans: var(--font-body), var(--font-tamil), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-heading), var(--font-body), var(--font-tamil), ui-sans-serif, sans-serif;
+  --font-display: var(--font-heading), var(--font-body), var(--font-tamil), Georgia, serif;
 
-  --radius-card: 0.75rem;
-  --shadow-card: 0 1px 2px rgb(16 38 63 / 0.06), 0 10px 30px rgb(16 38 63 / 0.06);
+  --radius-card: 0.9rem;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 2px rgb(16 38 63 / 0.06), 0 12px 32px rgb(16 38 63 / 0.07);
+  --shadow-lift: 0 2px 4px rgb(16 38 63 / 0.05), 0 22px 48px -18px rgb(16 38 63 / 0.32);
 }
 
 :root {
   color-scheme: light;
+
+  /* Real, offline font stacks. No network fetch at build or run time. */
+  --font-body:
+    'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+  --font-heading:
+    'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia,
+    'Times New Roman', serif;
+  --font-tamil: 'Noto Sans Tamil', Latha, 'Nirmala UI', sans-serif;
 }
 
 html {
@@ -55,14 +75,14 @@ h2,
 h3,
 h4 {
   font-family: var(--font-display);
-  line-height: 1.15;
+  line-height: 1.12;
   letter-spacing: -0.015em;
   text-wrap: balance;
 }
 
 /* Anchor links must not land under the sticky header. */
 [id] {
-  scroll-margin-top: 6rem;
+  scroll-margin-top: 7.5rem;
 }
 
 /*
@@ -82,12 +102,64 @@ h4 {
   color: var(--color-cream);
 }
 
+/* ---------------------------------------------------------------------------
+ * Material textures (decorative only — never a product-photo substitute)
+ * ------------------------------------------------------------------------- */
+
+/* A faint cross-hatch to sit behind a hero band. */
+.weave-field {
+  background-image:
+    repeating-linear-gradient(45deg, rgb(16 38 63 / 0.035) 0 1px, transparent 1px 17px),
+    repeating-linear-gradient(-45deg, rgb(16 38 63 / 0.035) 0 1px, transparent 1px 17px);
+}
+
+/* A warm sand "mat" surface with a woven grid. */
+.weave-mat {
+  background-color: var(--color-sand);
+  background-image:
+    repeating-linear-gradient(90deg, rgb(16 38 63 / 0.08) 0 2px, transparent 2px 11px),
+    repeating-linear-gradient(0deg, rgb(16 38 63 / 0.08) 0 2px, transparent 2px 11px),
+    linear-gradient(135deg, rgb(243 234 221) 0%, var(--color-cream) 55%, rgb(233 220 199) 100%);
+}
+
+/* The same idea on the navy band, for contrast. */
+.weave-deep {
+  background-color: var(--color-navy);
+  background-image:
+    repeating-linear-gradient(45deg, rgb(250 246 240 / 0.05) 0 1px, transparent 1px 16px),
+    repeating-linear-gradient(-45deg, rgb(250 246 240 / 0.05) 0 1px, transparent 1px 16px);
+}
+
+/* A fringe edge for the decorative mat illustration. */
+.mat-fringe {
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgb(16 38 63 / 0.22) 0 3px,
+    transparent 3px 9px
+  );
+}
+
 /* Neutral weave for image slots that have no photo yet. Pure CSS: CSP-safe. */
 .placeholder-weave {
   background-color: #f1e8dc;
   background-image:
     repeating-linear-gradient(45deg, rgb(16 38 63 / 0.055) 0 2px, transparent 2px 12px),
     repeating-linear-gradient(-45deg, rgb(16 38 63 / 0.055) 0 2px, transparent 2px 12px);
+}
+
+/*
+ * Subtle rise for interactive cards. Motion only, and disabled entirely by the
+ * reduced-motion override below.
+ */
+.lift {
+  transition:
+    transform 220ms ease,
+    box-shadow 220ms ease,
+    border-color 220ms ease;
+}
+.lift:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lift);
 }
 
 /* Respect the operating system's reduced-motion setting. */
@@ -102,5 +174,8 @@ h4 {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .lift:hover {
+    transform: none;
   }
 }
